@@ -1,16 +1,16 @@
-# CAM//BATTLE V17 — Room & GPS Reliability
+# FaceShooter V18 — Ping & Branding Update
 
 ## Upgrade from V16
 - Create a private room immediately, even while GPS is acquiring a fix. Host and joining players must still grant GPS, pass the conservative 1 km radius (including uncertainty), and meet the original server ready/start requirements. A room is not permission to start a match without GPS.
 - Room administration and GPS use authenticated HTTPS requests even during WebSocket reconnect. Live token collection remains on WebSocket. If a room command fails, refresh the authoritative state before retrying. When WS is unavailable, the client polls state every 3 seconds; match start still requires the host's live connection.
 - First granted browser position is submitted immediately; high accuracy watch and periodic refresh, stale/invalid/over-100m fixes filtered, requests serialized, GPS revoked on background or stop. Server holds a previously accepted fix only until its 40-second TTL; a weak new reading does not immediately erase a still-fresh valid reading. Accurate fixes are not guaranteed indoors. Exact positions are not shared with other players.
-- Room screen displays GPS status, uncertainty, consent controls and command failure feedback. GPS changes refresh lobby eligibility. Health endpoint returns version 17.0.0 for deployment diagnostics.
+- Room screen displays GPS status, uncertainty, consent controls and command failure feedback. GPS changes refresh lobby eligibility. Health endpoint returns version 18.0.0 for deployment diagnostics.
 - Camera game rules unchanged: actual local camera, abstract token targets, team virtual shields, BO3/BO5. No real-person detection or aiming. Do not run while looking at the phone; play stationary in a safe private area.
 
 ## Deploy / verify
 1. Back up project and database, preserve `.git` and existing Render environment variables. Replace source with V17; never commit `.env` or credentials.
 2. Run `npm install`, `npm run build`, `npm test` on your own machine. Both frontend and backend must deploy the same commit. Keep one backend instance.
-3. Open the actual backend URL followed by `/api/health`; expect `{"ok":true,"version":"17.0.0"}`. Open the frontend via HTTPS directly in Safari or Chrome. If the static site's Permissions-Policy is configured, use `camera=(self), geolocation=(self), microphone=()`.
+3. Open the actual backend URL followed by `/api/health`; expect `{"ok":true,"version":"18.0.0"}`. Open the frontend via HTTPS directly in Safari or Chrome. If the static site's Permissions-Policy is configured, use `camera=(self), geolocation=(self), microphone=()`.
 4. Log in, open Rooms, select team size and BO3/BO5, create room; copy the room code privately. Host and guests enable precise location, wait for GPS READY, then join, enable camera, and press READY. Start after all players are ready and host WS is live.
 5. If GPS accuracy is worse than 100m, do not fake coordinates; wait in a safe open area, verify phone location permissions and device automatic time. If creation fails, check backend health/version, frontend API URL, allowed origin, and exact displayed error; leave old rooms/queue if applicable.
 

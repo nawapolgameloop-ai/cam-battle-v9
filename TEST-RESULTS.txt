@@ -5,7 +5,7 @@ Vite build attempted: vite: not found.
 Live mobile GPS/camera, actual WS, MongoDB Atlas, Render deployment not verified.
 
 
-> camera-battle-ar@17.0.0 test
+> faceshooter-live-camera@18.0.0 test
 > node --test tests/*.test.mjs
 
 TAP version 13

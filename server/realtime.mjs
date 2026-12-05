@@ -4,8 +4,8 @@ export function attachRealtime(server,{WebSocketServer,session,connect,disconnec
  const histories=new Map();
  const wss=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false,handleProtocols:protocols=>protocols.has('cb-v1')?'cb-v1':false});
  const send=(ws,msg)=>{if(ws.readyState!==1)return;if(ws.bufferedAmount>262144){ws.close(1013,'slow connection');return;}ws.send(JSON.stringify(msg));};
- server.on('upgrade',(req,socket,head)=>{let path;try{path=new URL(req.url,'http://localhost').pathname;}catch{socket.destroy();return;}const s=session(req);if(path!='/ws'||!originAllowed(req)||!s){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req,s));});
- wss.on('connection',(ws,req,s)=>{ws.isAlive=true;ws.on('error',()=>{});ws.on('pong',()=>{ws.isAlive=true;});
+ server.on('upgrade',(req,socket,head)=>{socket.setNoDelay?.(true);socket.setKeepAlive?.(true,15000);let path;try{path=new URL(req.url,'http://localhost').pathname;}catch{socket.destroy();return;}const s=session(req);if(path!='/ws'||!originAllowed(req)||!s){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req,s));});
+ wss.on('connection',(ws,req,s)=>{ws.isAlive=true;ws._socket?.setNoDelay?.(true);ws._socket?.setKeepAlive?.(true,15000);ws.on('error',()=>{});ws.on('pong',()=>{ws.isAlive=true;});
  const peer={sessionKey:s.key,emit:(event,data)=>send(ws,{event,data}),end:()=>ws.close(1000,'session closed')};
  if(!connect(s,peer)){ws.close(1013,'too many connections');return;}
  let pending=0,lastPing=0;let history=histories.get(s.key);if(!history){history={at:Date.now(),seen:new Map()};histories.set(s.key,history);}const seen=history.seen;

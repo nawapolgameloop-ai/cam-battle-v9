@@ -18,7 +18,7 @@ services:
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB
-        value: cambattle
+        value: faceshooter
       - key: FRONTEND_ORIGIN
         sync: false
   - type: web

@@ -2,7 +2,7 @@
 let transport=null;
 const configured=(import.meta.env?.VITE_API_URL||'').trim();
 export const API_ORIGIN=configured?new URL(configured).origin:'';
-const key='cambattle.session.v10.'+API_ORIGIN;
+const key='faceshooter.session.v18.'+API_ORIGIN;
 let token=null;
 try{token=sessionStorage.getItem(key);}catch{}
 export function getToken(){return token;}

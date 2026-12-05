@@ -1,6 +1,6 @@
 {
-  "name": "camera-battle-ar",
-  "version": "17.0.0",
+  "name": "faceshooter-live-camera",
+  "version": "18.0.0",
   "private": true,
   "type": "module",
   "engines": {

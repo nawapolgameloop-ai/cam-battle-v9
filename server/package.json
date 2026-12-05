@@ -1,6 +1,6 @@
 {
-  "name": "camera-battle-backend",
-  "version": "17.0.0",
+  "name": "faceshooter-backend",
+  "version": "18.0.0",
   "private": true,
   "type": "module",
   "engines": {

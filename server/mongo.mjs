@@ -1,5 +1,5 @@
 // Single-instance MVP store. Atomic snapshot + optimistic revision, no silent overwrites.
-export async function openMongo(uri,dbName='cambattle'){
+export async function openMongo(uri,dbName='faceshooter'){
  const {MongoClient}=await import('mongodb');
  const client=new MongoClient(uri,{serverSelectionTimeoutMS:10000,writeConcern:{w:'majority'}});
  await client.connect();
