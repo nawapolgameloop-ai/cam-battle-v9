@@ -2,7 +2,7 @@ import {Readable} from 'node:stream';
 const paths=new Set(['state','presence','friend-request','friend-respond','friend-remove','location','location-off','training','invite','respond','action','exit','room-create','room-join','room-cancel']);
 export function attachRealtime(server,{WebSocketServer,session,connect,disconnect,handler,refresh,originAllowed}){
  const histories=new Map();
- const wss=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false});
+ const wss=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false,handleProtocols:protocols=>protocols.has('cb-v1')?'cb-v1':false});
  const send=(ws,msg)=>{if(ws.readyState!==1)return;if(ws.bufferedAmount>262144){ws.close(1013,'slow connection');return;}ws.send(JSON.stringify(msg));};
  server.on('upgrade',(req,socket,head)=>{let path;try{path=new URL(req.url,'http://localhost').pathname;}catch{socket.destroy();return;}const s=session(req);if(path!='/ws'||!originAllowed(req)||!s){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req,s));});
  wss.on('connection',(ws,req,s)=>{ws.isAlive=true;ws.on('error',()=>{});ws.on('pong',()=>{ws.isAlive=true;});

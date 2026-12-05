@@ -1,4 +1,15 @@
+// Frontend origin can differ from backend. Never put database secrets in VITE_*.
 let transport=null;
+const configured=(import.meta.env?.VITE_API_URL||'').trim();
+export const API_ORIGIN=configured?new URL(configured).origin:'';
+const key='cambattle.session.v10.'+API_ORIGIN;
+let token=null;
+try{token=sessionStorage.getItem(key);}catch{}
+export function getToken(){return token;}
+export function setToken(value){token=value||null;try{if(token)sessionStorage.setItem(key,token);else sessionStorage.removeItem(key);}catch{}}
 export function setTransport(value){transport=value;}
-export async function httpApi(path,data){const res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),credentials:'same-origin',cache:'no-store'});const result=await res.json();if(!res.ok)throw Object.assign(new Error(result.message||'เกิดข้อผิดพลาด'),{status:res.status});return result;}
+export function endpoint(path){return API_ORIGIN+'/api/'+path;}
+export function websocketEndpoint(){const url=new URL('/ws',API_ORIGIN||location.href);url.protocol=url.protocol==='https:'?'wss:':'ws:';return url;}
+export async function authenticatedFetch(path,options={}){const headers=new Headers(options.headers);if(API_ORIGIN&&token)headers.set('Authorization','Bearer '+token);const response=await fetch(endpoint(path),{...options,headers,credentials:API_ORIGIN?'omit':'same-origin',cache:'no-store'});if(response.status===401)setToken(null);return response;}
+export async function httpApi(path,data){let res;try{res=await authenticatedFetch(path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});}catch(e){throw Object.assign(Error('เชื่อมต่อ Backend ไม่ได้ · ตรวจ URL และ FRONTEND_ORIGIN'),{cause:e});}let result;try{result=await res.json();}catch{throw Error('Backend ไม่ได้ส่ง JSON · ตรวจ VITE_API_URL');}if(!res.ok)throw Object.assign(new Error(result.message||'เกิดข้อผิดพลาด'),{status:res.status});if(path==='login'||path==='register'){if(API_ORIGIN&&!/^[a-f0-9]{64}$/.test(result.authToken||''))throw Error('Backend ไม่ได้เปิดโหมดแยก Frontend (FRONTEND_ORIGIN)');if(result.authToken)setToken(result.authToken);delete result.authToken;}if(path==='logout')setToken(null);return result;}
 export function api(path,data){if(!transport||['login','register','logout','location-off'].includes(path))return httpApi(path,data);return transport.request(path,data);}
