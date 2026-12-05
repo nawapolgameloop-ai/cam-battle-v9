@@ -4,24 +4,23 @@
   "description": "Live camera battle arena with real-time online rooms and mobile landscape play.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090b10",
-  "theme_color": "#0f1117",
+  "background_color": "#100b10",
+  "theme_color": "#100b10",
   "orientation": "landscape",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/brand/icon-192-v181.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/brand/icon-512-v181.png",
       "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
-  ]
+  ],
+  "id": "/",
+  "scope": "/"
 }

@@ -5,7 +5,7 @@ services:
     environment:
       COOKIE_SECURE: '1'
       MONGODB_URI: '${MONGODB_URI:-}'
-      MONGODB_DB: '${MONGODB_DB:-faceshooter}'
+      MONGODB_DB: '${MONGODB_DB:-cambattle}'
       REQUIRE_MONGO: '${REQUIRE_MONGO:-0}'
       PUBLIC_ORIGIN: 'https://${DOMAIN:?Set DOMAIN in .env}'
     volumes:

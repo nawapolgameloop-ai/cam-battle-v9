@@ -1,3 +1,23 @@
+# FaceShooter V18.1 — Brand & Login refresh
+
+## What's new
+- New Login / Registration and lobby artwork uses the supplied FaceShooter cover, compressed to WebP. The brand mark, red-black login style and versioned Home Screen icons are linked in the actual UI, not just copied into public/.
+- One-time entry/shine animation, pending spinner and reduced-motion support. No new animation in live gameplay. No game-rule or transport changes from V18.
+- The visible Login build label and `/release.json` identify frontend 18.1.0; `/api/health` identifies backend 18.1.0. An old CAM//BATTLE login is not expected from the new frontend.
+- Keep the existing Render service URLs, MongoDB database and collection. The default configuration returns to `cambattle` for compatibility with V17. If your actual existing database has another name, preserve it. Branding does not require renaming or migrating a database. Existing token storage keys and game data are left unchanged.
+
+## Deploy
+1. Extract the ZIP. Copy **contents** of `faceshooter-v18.1` (including `src`, `public`, `server`, `index.html`, and `package.json`) into the original Git repository root, not into an extra nested folder. Keep `.git` and private environment files. Do not push credentials.
+2. Run `npm install`, `npm run build`, `npm test`. If build succeeds, commit and push. Deploy latest commit on BOTH Render services. Static site build command: `npm install --include=dev --no-audit --no-fund && npm run build`; publish directory `dist`; root directory empty if the repo root contains package.json. Keep the same API URL and FRONTEND_ORIGIN. Backend settings unchanged.
+3. Open the **frontend** URL followed by `/release.json`. Expected `frontendVersion: 18.1.0`. If old or missing, inspect static site deploy commit and publish directory. Open backend `/api/health` separately for version 18.1.0.
+4. Open the frontend in a private window or hard refresh (Ctrl+F5). If an existing mobile shortcut still uses the old icon, remove the shortcut and add it again from the updated site. iOS/Android install behavior depends on browser support; not a native APK/IPA.
+
+## Scope
+This is a branding update, not proof of production deployment or actual device/network performance. The current frontend environment does not have all npm dependencies installed; see TEST-RESULTS.txt for checks performed. Live gameplay behavior remains unchanged. Models and historical notes remain bundled.
+
+---
+
+## Historical V18 documentation (not current release validation)
 # FaceShooter V18 — Ping & Branding Update
 
 ## Upgrade from V16
