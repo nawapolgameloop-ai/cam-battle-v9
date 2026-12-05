@@ -1,5 +1,14 @@
 {
   "name": "FaceShooter",
-  "frontendVersion": "18.1.0",
-  "branding": "red-black-v181"
+  "frontendVersion": "20.0.0",
+  "branding": "red-black-v181",
+  "features": [
+    "single-account-session",
+    "remember-device",
+    "cloud-settings",
+    "responsive-mobile",
+    "full-viewport-local-camera",
+    "cyan-visor-hud",
+    "virtual-drone-team-shields"
+  ]
 }

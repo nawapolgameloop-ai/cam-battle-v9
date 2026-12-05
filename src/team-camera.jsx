@@ -1,5 +1,8 @@
+import {targetPosition} from './hud-layout.js';
+import {LiveFrame,DroneBadge,LoadoutThumb,VirtualShield} from './live-hud.jsx';
+import {Network} from './v8.jsx';
 import React,{useEffect,useRef,useState} from 'react';
-import {Camera,SwitchCamera,Maximize,LogOut,Shield} from 'lucide-react';
+import {Camera,SwitchCamera,Maximize,LogOut,Shield,Settings2} from 'lucide-react';
 import {openFacingCamera,monitorCamera} from './performance.js';
 import {waitForCameraFrame} from './preflight.js';
 import {enterLandscape,leaveFullscreen} from './landscape.jsx';
@@ -18,18 +21,18 @@ export function useTeamCamera({prefs,allowed}){
  return {video,enabled,facing,ready,status,stats,open,flip,stop:stopCamera};
 }
 const timer=ms=>{const n=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`};
-export function TeamCameraStage({cam,r,me,now,connected,working,settingsOpen,run}){
+export function TeamCameraStage({cam,r,me,now,connected,working,settingsOpen,run,metrics,onSettings}){
  const lobby=r.status==='lobby',active=r.status==='active',full=!lobby,latest=r.rounds.at(-1),dead=r.rule==='shield'&&r.shields?.[me.team]===0&&!active;
  useEffect(()=>{if(!full)return;document.body.classList.add('team-camera-full');return()=>{document.body.classList.remove('team-camera-full');leaveFullscreen();};},[full]);
  const ownShield=r.shields?.[me.team],previousShield=useRef(ownShield),[pulse,setPulse]=useState(false);useEffect(()=>{const prior=previousShield.current;previousShield.current=ownShield;if(typeof prior!=='number'||typeof ownShield!=='number'||ownShield>=prior){setPulse(false);return;}setPulse(true);const t=setTimeout(()=>setPulse(false),260);return()=>clearTimeout(t);},[ownShield]);
  const canCollect=teamCameraAllowed({cameraReady:cam.ready,connected,working,settingsOpen,active,hidden:typeof document!=='undefined'&&document.hidden});
- return <section className={'team-camera-stage '+(lobby?'team-camera-preview':'team-camera-match')} aria-label="ภาพกล้องจริงในเครื่อง">
+ return <section className={'team-camera-stage '+(lobby?'team-camera-preview':'team-camera-match fs-live-team')} aria-label="ภาพกล้องจริงในเครื่อง">
  {pulse&&full&&<div className="team-shield-pulse" aria-hidden="true"/>}<video ref={cam.video} className="team-live-video" muted autoPlay playsInline aria-label="ภาพสดจากกล้อง" style={{visibility:cam.ready?'visible':'hidden'}}/>
- {full&&<header className="team-camera-score"><div className="alpha"><b>ALPHA · {r.wins[0]}</b><span>{r.scores[0]} PTS{r.rule==='shield'?` · HP ${r.shields[0]}`:''}</span>{r.rule==='shield'&&<progress value={r.shields[0]} max={100}/>}</div><div><b>{active?timer(r.endAt-now):r.status==='countdown'?timer(r.startAt-now):timer(r.nextAt-now)}</b><span>R{r.round}/{r.best} · {r.size}v{r.size}</span></div><div className="bravo"><b>{r.wins[1]} · BRAVO</b><span>{r.scores[1]} PTS{r.rule==='shield'?` · HP ${r.shields[1]}`:''}</span>{r.rule==='shield'&&<progress value={r.shields[1]} max={100}/>}</div></header>}
- {full&&cam.ready&&active&&r.target&&<button key={r.target.id} className="team-camera-token" style={{left:r.target.x+'%',top:r.target.y+'%'}} disabled={!canCollect} onClick={()=>run('collect',{target:r.target.id})} aria-label="เก็บโทเคนเสมือน +10">+10</button>}
+ {full&&<LiveFrame/>}{full&&<header className="team-camera-score"><div className="alpha"><b>ALPHA · {r.wins[0]}</b><span>{r.rule==='shield'?`VIRTUAL HP ${r.shields[0]}/100`:`${r.scores[0]} PTS`}</span>{r.rule==='shield'&&<progress value={r.shields[0]} max={100}/>}</div><div><b>{active?timer(r.endAt-now):r.status==='countdown'?timer(r.startAt-now):timer(r.nextAt-now)}</b><span>FACESHOOTER · R{r.round}/{r.best} · {r.size}v{r.size}</span></div><div className="bravo"><b>{r.wins[1]} · BRAVO</b><span>{r.rule==='shield'?`VIRTUAL HP ${r.shields[1]}/100`:`${r.scores[1]} PTS`}</span>{r.rule==='shield'&&<progress value={r.shields[1]} max={100}/>}</div></header>}
+ {full&&cam.ready&&active&&r.target&&<button key={r.target.id} className="team-camera-token" style={targetPosition(r.target)} disabled={!canCollect} onClick={()=>run('collect',{target:r.target.id})} aria-label="โดรนเสมือน +10"><DroneBadge points={10}/></button>}
  {full&&r.status!=='active'&&<div className={'team-camera-transition '+(dead?'depleted':'')} role="status"><strong>{dead?'YOU DEAD':r.status==='break'?'ROUND COMPLETE':'GET READY'}</strong><span>{r.status==='break'?`รอบก่อน: ${latest?.winner===null?'เสมอ':latest?.winner===0?'ALPHA':'BRAVO'}`:'รอเริ่มรอบ'}</span><b>{Math.max(0,Math.ceil(((r.status==='break'?r.nextAt:r.startAt)-now)/1000))}</b>{dead&&<small>เกราะเสมือนของทีมหมด · รอรอบต่อไป</small>}</div>}
  {!cam.ready&&<div className="team-camera-status" role="status"><span>{cam.status}</span><button className="primary" onClick={cam.open}>{cam.enabled?'ลองเปิดใหม่':'อนุญาต / เปิดกล้อง'}</button></div>}
- <div className="team-camera-controls"><span>{cam.ready?`LIVE · ${cam.facing==='user'?'FRONT':'REAR'}${cam.stats?.measured?` · ${cam.stats.measured} FPS`:''}`:'CAMERA OFF'}</span><button className="secondary" onClick={cam.enabled?cam.stop:cam.open}><Camera size={16}/>{cam.enabled?'ปิด':'เปิด'}กล้อง</button><button className="secondary" disabled={!cam.enabled} onClick={cam.flip}><SwitchCamera size={16}/> สลับหน้า/หลัง</button>{full&&<><button className="secondary" onClick={enterLandscape} aria-label="เต็มจอ"><Maximize size={16}/></button><button className="secondary" onClick={()=>{if(confirm('ออกจากการแข่งขัน?'))run('leave')}}><LogOut size={16}/> ออก</button></>}</div>
- {full&&<div className="team-camera-own"><Shield size={15}/> {me.team===0?'ALPHA':'BRAVO'} · {me.name} · {me.score} PTS · {me.weapon.toUpperCase()}<small>โทเคนเสมือน · ภาพกล้องไม่ส่งออก · เล่นในพื้นที่ปลอดภัย</small></div>}
+ <div className="team-camera-controls">{full&&<Network connected={connected} metrics={metrics}/>}<span>{cam.ready?`LIVE · ${cam.facing==='user'?'FRONT':'REAR'}${cam.stats?.measured?` · ${cam.stats.measured} FPS`:''}`:'CAMERA OFF'}</span><button className="secondary" onClick={cam.enabled?cam.stop:cam.open}><Camera size={16}/>{cam.enabled?'ปิด':'เปิด'}กล้อง</button><button className="secondary" disabled={!cam.enabled} onClick={cam.flip}><SwitchCamera size={16}/> สลับหน้า/หลัง</button>{full&&<>{onSettings&&<button className="secondary" onClick={onSettings} aria-label="ตั้งค่า"><Settings2 size={16}/></button>}<button className="secondary" onClick={enterLandscape} aria-label="เต็มจอ"><Maximize size={16}/></button><button className="secondary" onClick={()=>{if(confirm('ออกจากการแข่งขัน?'))run('leave')}}><LogOut size={16}/> ออก</button></>}</div>
+ {full&&<div className="team-camera-own"><div className="fs-team-kit"><LoadoutThumb item={me.weapon}/></div>{r.rule==='shield'?<VirtualShield value={ownShield??100}/>:<b>{me.score} PTS</b>}<small>{me.name} · {me.team===0?'ALPHA':'BRAVO'} · โดรนเสมือน</small></div>}
  </section>;
 }

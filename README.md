@@ -1,3 +1,25 @@
+# FaceShooter V20 — Live Camera HUD
+
+## Scope
+- Full-viewport local camera in the existing Arcade and Team modes with a cyan visor frame, compact status panels, weapon inventory thumbnails, and safe-area controls. Cover mode crops the camera image when aspect ratios differ, never stretches it.
+- Team shield rooms (1v1–5v5, BO3/BO5) retain the existing server-authoritative virtual team HP and round logic; the existing Quick Play remains a points competition. Select ห้องดวล HP from the lobby for team shield mode.
+- The on-screen drones are virtual screen-space game objects, not detected humans. No new person tracking, real-person targeting, first-person weapon overlay aimed at people, or camera upload is implemented. The existing GLB gallery remains separate from gameplay.
+- Team battle displays the existing WebSocket RTT metrics and supports opening settings without deliberately stopping the camera; interactions remain blocked while settings are open.
+- Existing database name and account/session identifiers are unchanged. Use your existing Render environment settings and deploy both services at the same commit.
+- Verify frontend `/release.json` and backend `/api/health` report version `20.0.0`. Test on two actual phones with distinct accounts; camera permissions and actual frame rate depend on the devices and network.
+
+# FaceShooter V19 — Account & Mobile Update
+
+- One active login session per account, enforced on HTTP and WebSocket authentication. A new successful login revokes the previous token and disconnects its WebSocket. Both devices receive a status message (old device on its next request if offline). This is session-based, not physical hardware identification. Multiple tabs sharing one token count as one session.
+- Remember this device is opt-in. Split hosting stores the bearer token in browser storage for up to seven days; unchecked uses session storage with a 12-hour server expiry. Passwords are not stored in browser storage. Only token hashes are persisted by the server, including up to eight recently replaced sessions for notifications. Log out on shared devices. Existing pre-V19 sessions must log in again.
+- Account data continues to use the existing MongoDB `cambattle` database (do not rename it), UID, coins, diamonds, friends and inventory. Keep one Render backend instance as the current snapshot store does not support concurrent writers. Do not rotate the database URI or session protocol for branding.
+- Cloud settings are fetched when an account signs in. Previously configured devices retain their own FPS, quality, HUD layout, fit and FPS display preference. A new device restores the cloud settings if present. Edits are saved locally per account and uploaded after a short debounce in the lobby when the cloud connection is available. Manual backup and restore remain available; no automatic retry after a failed upload. Do not store GPS or camera permission in cloud settings.
+- Responsive portrait login/lobby and landscape competition, safe-area padding, compact short-screen controls, existing FaceShooter cover/branding and manifest. Actual fullscreen and rotation depend on the browser. No change to the existing virtual-target camera gameplay.
+- Deployment: extract the contents into the existing repository root, preserve `.git` and `.env`; run `npm install`, `npm run build`, `npm test`; deploy both Render services. `MONGODB_DB=cambattle` (or the database already in use). `/api/health` should return version `19.0.0`; frontend `/release.json` should report `19.0.0`.
+- Verification: automated HTTP tests use a local JSON store including restart; WebSocket replacement uses a fake WebSocket adapter. Real WebSocket wire tests skipped because ws is not installed; Vite build cannot run because vite is not installed. No live Render/MongoDB or actual mobile rendering test.
+
+---
+
 # FaceShooter V18.1 — Brand & Login refresh
 
 ## What's new
