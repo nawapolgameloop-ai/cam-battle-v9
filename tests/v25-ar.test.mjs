@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createTeamRooms} from '../server/team-room.mjs';
+import {AR} from '../server/ar-duel.mjs';
+
+// Two players, GPS ~20 m apart, 1v1 AR DUEL.
+function duel({dist=20,size=1}={}){
+ let t=1_000_000;const pos={};
+ const e=createTeamRooms({getUser:id=>({name:id,uid:id,level:1}),position:id=>pos[id]?{...pos[id],at:t}:null,online:()=>true,now:()=>t,countdownMs:100,breakMs:100,arRoundMs:20000});
+ const ids=Array.from({length:size*2},(_,i)=>'p'+i);
+ ids.forEach((id,i)=>{pos[id]={lat:14+(i===1?dist/111320:0),lon:103,accuracy:5};});
+ const c=(id,op,b)=>e.command(id,op,b);
+ const room=c('p0','create',{size,best:3,password:'',rule:'ar'});
+ for(const id of ids.slice(1))c(id,'join',{code:room.code,password:''});
+ for(const id of ids)c(id,'ready',{ready:true});
+ c('p0','start');t+=100;e.tick(t);
+ const adv=ms=>{t+=ms;e.tick(t);};
+ let seq=0;
+ const s=()=>e.snapshot('p0');
+ const ping=id=>{const r=e.snapshot(id);return c(id,'ar-ping',{round:r.round,matchKey:r.matchKey,cam:true});};
+ const fire=(id,extra={})=>{const r=e.snapshot(id);return c(id,'ar-fire',{round:r.round,matchKey:r.matchKey,seq:++seq,target:'p1',zone:'body',conf:.8,...extra});};
+ return {e,c,adv,s,ping,fire,pos,now:()=>t,room:()=>room};
+}
+
+test('AR DUEL: rule accepted, room goes active with 100 HP each and a match key',()=>{
+ const d=duel();const s=d.s();
+ assert.equal(s.rule,'ar');assert.equal(s.status,'active');assert.ok(s.matchKey);
+ assert.ok(s.players.every(p=>p.ar.hp===100&&p.ar.ammo===AR.mag));
+ assert.equal(s.near[0].m,20);   // distance to opponent, rounded to 5 m
+});
+
+test('AR DUEL: valid shot lowers only the opponent HP, head hits more than body',()=>{
+ const d=duel();d.ping('p1');
+ let r=d.fire('p0');assert.equal(r.hit,true);assert.equal(r.damage,10);
+ assert.equal(d.e.snapshot('p1').players.find(p=>p.id==='p1').ar.hp,90);
+ assert.equal(d.e.snapshot('p0').players.find(p=>p.id==='p0').ar.hp,100);
+ d.adv(AR.fireGapMs+1);d.ping('p1');
+ r=d.fire('p0',{zone:'head'});assert.equal(r.damage,20);assert.equal(r.targetHp,70);
+});
+
+test('AR DUEL: shots are rejected when they cannot be real',()=>{
+ const d=duel();
+ // opponent never reported a live camera
+ assert.equal(d.fire('p0').reason,'opponent-camera-off');
+ d.adv(AR.fireGapMs+1);d.ping('p1');
+ assert.equal(d.fire('p0',{target:'p0'}).reason,'bad-target');            // cannot shoot yourself/teammates
+ d.adv(AR.fireGapMs+1);d.ping('p1');
+ assert.equal(d.fire('p0',{conf:.1}).reason,'no-lock');                     // detector not confident
+ d.adv(AR.fireGapMs+1);d.ping('p1');
+ assert.equal(d.fire('p0',{zone:'leg'}).reason,'no-lock');
+ d.adv(AR.fireGapMs+1);d.ping('p1');
+ assert.equal(d.fire('p0',{target:null}).reason,'no-lock');                 // fired at nothing
+ d.adv(AR.fireGapMs+1);d.ping('p1');
+ const ok=d.fire('p0');assert.equal(ok.hit,true);
+ assert.equal(d.fire('p0').reason,'throttled');                              // fire-rate limit
+ assert.equal(d.e.snapshot('p1').players.find(p=>p.id==='p1').ar.hp,90);
+});
+
+test('AR DUEL: out of GPS range or stale GPS is rejected',()=>{
+ const far=duel({dist:500});far.ping('p1');
+ assert.equal(far.fire('p0').reason,'range');
+ const d=duel();d.ping('p1');d.pos.p1=null;
+ assert.equal(d.fire('p0').reason,'gps');
+});
+
+test('AR DUEL: stale round/match key and replayed sequence numbers throw',()=>{
+ const d=duel();d.ping('p1');const r=d.s();
+ assert.throws(()=>d.c('p0','ar-fire',{round:r.round,matchKey:'WRONG',seq:50,target:'p1',zone:'body',conf:1}));
+ assert.throws(()=>d.c('p0','ar-fire',{round:r.round+1,matchKey:r.matchKey,seq:51,target:'p1',zone:'body',conf:1}));
+ d.c('p0','ar-fire',{round:r.round,matchKey:r.matchKey,seq:60,target:'p1',zone:'body',conf:1});
+ assert.throws(()=>d.c('p0','ar-fire',{round:r.round,matchKey:r.matchKey,seq:60,target:'p1',zone:'body',conf:1}));
+});
+
+test('AR DUEL: magazine empties, auto reload refills, manual reload works',()=>{
+ const d=duel();d.ping('p1');
+ for(let i=0;i<AR.mag;i++){d.adv(AR.fireGapMs+1);d.ping('p1');d.fire('p0',{target:null});}
+ assert.equal(d.s().players[0].ar.ammo,0);
+ assert.equal(d.fire('p0').reason,'reloading');
+ d.adv(AR.reloadMs+1100);                                 // tick() runs every second in AR
+ for(let i=0;i<3;i++)d.adv(1000);
+ assert.equal(d.s().players[0].ar.ammo,AR.mag);
+});
+
+test('AR DUEL: elimination ends the round for the shooter team and awards a round win',()=>{
+ const d=duel();
+ for(let i=0;i<10;i++){d.adv(AR.fireGapMs+1);d.ping('p1');d.fire('p0');}
+ const s=d.s();
+ assert.equal(s.players.find(p=>p.id==='p1').ar.hp,0);
+ assert.equal(s.status,'break');assert.deepEqual(s.wins,[1,0]);
+ assert.throws(()=>d.fire('p1'));                           // eliminated player / round over
+});
+
+test('AR DUEL: time up decides by remaining team HP',()=>{
+ const d=duel();d.ping('p1');d.fire('p0');                  // p1 = 90
+ d.adv(20001);
+ const s=d.s();assert.equal(s.status,'break');assert.deepEqual(s.wins,[1,0]);
+});
+
+test('AR DUEL: no image or video fields exist in any public state',()=>{
+ const d=duel();d.ping('p1');d.fire('p0');
+ const json=JSON.stringify(d.e.snapshot('p0'));
+ assert.doesNotMatch(json,/frame|image|video|blob|base64/i);
+});

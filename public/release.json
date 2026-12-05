@@ -1,6 +1,6 @@
 {
   "name": "FaceShooter",
-  "frontendVersion": "23.0.0",
+  "frontendVersion": "25.0.0",
   "branding": "red-black-v181",
   "features": [
     "single-account-session",
@@ -20,6 +20,14 @@
     "pwa-install-consent",
     "standalone-mobile-gate",
     "local-camera-gps-permission-check",
-    "network-only-service-worker"
+    "network-only-service-worker",
+    "terms-18-articles",
+    "versioned-local-consent-v24",
+    "configurable-operator-contact",
+    "ar-duel-real-camera",
+    "on-device-person-detection",
+    "server-authoritative-ar-hp",
+    "ar-safety-notice",
+    "terms-v25-ar-consent"
   ]
 }

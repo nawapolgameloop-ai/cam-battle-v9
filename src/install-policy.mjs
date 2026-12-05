@@ -1,5 +1,5 @@
 // UI admission policy only. Not an authentication or hardware identity mechanism.
-export const TERMS_VERSION='2026-12-05-v23';
+export const TERMS_VERSION='2026-12-05-v25';
 export const CONSENT_KEY='faceshooter.install.consent';
 export const isMobileDevice=({userAgent='',platform='',maxTouchPoints=0,mobile=false}={})=>Boolean(mobile||/Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(userAgent)||(platform==='MacIntel'&&maxTouchPoints>1));
 export const isStandalone=({standalone=false,displayMode=false}={})=>standalone===true||displayMode===true;

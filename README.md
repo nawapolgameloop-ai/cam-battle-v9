@@ -1,3 +1,11 @@
+# FaceShooter V25 — AR DUEL
+
+เพิ่มโหมดยิงผู้เล่นจริงผ่านกล้องมือถือ (ตรวจจับคนบนเครื่อง, HP ฝั่งเซิร์ฟเวอร์เป็นผู้ตัดสิน) ดู `V25-AR-GUIDE.md` ก่อนติดตั้ง
+
+# FaceShooter V24 — Terms & Privacy
+
+เพิ่มข้อกำหนด 18 ข้อ จัด 5 หมวด และยืนยันฉบับใหม่ก่อนเข้าเกม ดู `V24-TERMS-GUIDE.md` ก่อนเปิดบริการสาธารณะ
+
 # FaceShooter V23 — Secure Install & Permissions
 
 ดู [V23-INSTALL-GUIDE.md](V23-INSTALL-GUIDE.md) สำหรับขั้นตอนติดตั้ง PWA, การยินยอม, การขอสิทธิ์ และ HTTPS บน Render.

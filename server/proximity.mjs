@@ -11,3 +11,10 @@ export function nearby(a,b,now=Date.now()){
  const d=6371000*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
  return d+a.accuracy+b.accuracy<=MAX_RANGE;
 }
+// Great-circle distance in metres between two fresh fixes, or null if either fix is stale.
+export function distanceM(a,b,now=Date.now()){
+ if(!fresh(a,now)||!fresh(b,now))return null;
+ const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad;
+ const h=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;
+ return 6371000*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
+}
