@@ -1,0 +1,17 @@
+// Fictional arena coordinates only. No camera, geolocation, biometrics or real-world targeting.
+export const ARENA={half:14,cover:[{x:-6,z:0,w:2.5,d:5},{x:6,z:0,w:2.5,d:5},{x:0,z:-5,w:3,d:2},{x:0,z:5,w:3,d:2}]};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const angle=v=>Math.atan2(Math.sin(v),Math.cos(v));
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const inside=(x,z,r=.32)=>Math.abs(x)>ARENA.half-r||Math.abs(z)>ARENA.half-r||ARENA.cover.some(c=>Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r);
+export function resetVirtual(r,t){r.simAt=t;for(const team of [0,1]){const list=r.players.filter(p=>p.team===team);list.forEach((p,i)=>{p.v={x:(i-(list.length-1)/2)*3.1,z:team===0?11:-11,yaw:team===0?0:Math.PI,hp:100,ammo:12,reloadUntil:0,nextFire:0,inputAt:0,seq:-1,moveX:0,moveZ:0,fire:false,shot:0,damage:0};});}}
+export function publicVirtual(p){const v=p.v;if(!v)return null;return {x:v.x,z:v.z,yaw:v.yaw,hp:v.hp,ammo:v.ammo,reloadUntil:v.reloadUntil,shot:v.shot,damage:v.damage};}
+export function virtualInput(r,p,b,t){const v=p.v;if(!v||v.hp<=0||r.status!=='active')throw Error('รอบยังไม่พร้อมหรือ Avatar ถูกกำจัดแล้ว');if(b.round!==r.round||b.matchKey!==r.matchKey||!Number.isSafeInteger(b.seq)||b.seq<0||b.seq<=v.seq||!Number.isFinite(b.yaw)||Math.abs(b.yaw)>100000||!Number.isFinite(b.x)||!Number.isFinite(b.z)||Math.abs(b.x)>1||Math.abs(b.z)>1)throw Error('คำสั่งรอบเก่าหรือไม่ถูกต้อง');if(v.inputAt&&t-v.inputAt<70)throw Error('คำสั่งถี่เกินไป');v.seq=b.seq;v.inputAt=t;v.yaw=angle(b.yaw);v.moveX=b.x;v.moveZ=b.z;v.fire=b.fire===true;if(b.reload===true&&v.ammo<12&&!v.reloadUntil){v.reloadUntil=t+1100;v.fire=false;}return true;}
+// All hit checks operate solely on synthetic avatar coordinates inside this arena.
+function hit(r,p){const v=p.v,dx=Math.sin(v.yaw),dz=-Math.cos(v.yaw);let blocked=24;for(let d=.12;d<blocked;d+=.12){if(inside(v.x+dx*d,v.z+dz*d,0)){blocked=d;break;}}let result=null,nearest=blocked;for(const q of r.players){if(q.id===p.id||!q.v||q.v.hp<=0)continue;const x=q.v.x-v.x,z=q.v.z-v.z,along=x*dx+z*dz,side=Math.abs(x*dz-z*dx);if(along>0&&along<nearest&&side<.55){nearest=along;result=q;}}return result?.team!==p.team?result:null;}
+export function tickVirtual(r,t,online){const dt=clamp((t-(r.simAt??t))/1000,0,.2);r.simAt=t;for(const p of r.players){const v=p.v;if(!v||v.hp<=0)continue;if(v.reloadUntil&&t>=v.reloadUntil){v.reloadUntil=0;v.ammo=12;}const fresh=online(p.id)&&t-v.inputAt<450;if(!fresh)continue;const n=Math.max(1,Math.hypot(v.moveX,v.moveZ)),dx=(Math.cos(v.yaw)*v.moveX+Math.sin(v.yaw)*v.moveZ)*4*dt/n,dz=(Math.sin(v.yaw)*v.moveX-Math.cos(v.yaw)*v.moveZ)*4*dt/n;const nx=v.x+dx,nz=v.z+dz;if(!inside(nx,v.z)&&!r.players.some(q=>q!==p&&q.v?.hp>0&&distance({x:nx,z:v.z},q.v)<.68))v.x=nx;if(!inside(v.x,nz)&&!r.players.some(q=>q!==p&&q.v?.hp>0&&distance({x:v.x,z:nz},q.v)<.68))v.z=nz;}
+// Resolve all actions in the same tick before applying damage (fair simultaneous outcomes).
+const hits=[];for(const p of r.players){const v=p.v;if(!v||v.hp<=0||!online(p.id)||t-v.inputAt>=450||!v.fire||v.reloadUntil||v.ammo<=0||t<v.nextFire)continue;v.ammo--;v.shot++;v.nextFire=t+340;const q=hit(r,p);if(q)hits.push([p,q]);}
+for(const [p,q] of hits){if(q.v.hp<=0)continue;const loss=Math.min(25,q.v.hp);q.v.hp-=loss;q.v.damage++;p.score+=loss;p.total+=loss;}
+return [0,1].some(team=>!r.players.some(p=>p.team===team&&p.v?.hp>0));}
+export function virtualRoundWinner(r){const hp=[0,1].map(team=>r.players.filter(p=>p.team===team).reduce((a,p)=>a+(p.v?.hp||0),0));return hp[0]===hp[1]?null:hp[0]>hp[1]?0:1;}

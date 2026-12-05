@@ -1,0 +1,2 @@
+// Capture the browser event before the application bundle has loaded.
+(()=>{let promptEvent=null;const notify=()=>window.dispatchEvent(new Event('fs-install-change'));window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;notify();});window.addEventListener('appinstalled',()=>{promptEvent=null;notify();});window.fsInstall={available:()=>!!promptEvent,async prompt(){const e=promptEvent;if(!e)return 'unavailable';promptEvent=null;notify();await e.prompt();return (await e.userChoice)?.outcome||'unknown';}};})();

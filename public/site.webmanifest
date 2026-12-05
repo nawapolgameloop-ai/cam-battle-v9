@@ -1,7 +1,7 @@
 {
   "name": "FaceShooter",
   "short_name": "FaceShooter",
-  "description": "Live camera battle arena with real-time online rooms and mobile landscape play.",
+  "description": "FaceShooter online virtual PvP and camera modes. Install and review device permissions before play.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#100b10",

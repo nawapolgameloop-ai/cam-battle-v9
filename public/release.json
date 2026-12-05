@@ -1,6 +1,6 @@
 {
   "name": "FaceShooter",
-  "frontendVersion": "20.0.0",
+  "frontendVersion": "23.0.0",
   "branding": "red-black-v181",
   "features": [
     "single-account-session",
@@ -9,6 +9,17 @@
     "responsive-mobile",
     "full-viewport-local-camera",
     "cyan-visor-hud",
-    "virtual-drone-team-shields"
+    "virtual-drone-team-shields",
+    "icon-hud",
+    "custom-virtual-hud-layout",
+    "inflight-read-dedup",
+    "ordered-settings-writes",
+    "virtual-avatar-pvp",
+    "authoritative-individual-hp",
+    "virtual-arena-3d",
+    "pwa-install-consent",
+    "standalone-mobile-gate",
+    "local-camera-gps-permission-check",
+    "network-only-service-worker"
   ]
 }

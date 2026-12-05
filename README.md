@@ -1,3 +1,18 @@
+# FaceShooter V23 — Secure Install & Permissions
+
+ดู [V23-INSTALL-GUIDE.md](V23-INSTALL-GUIDE.md) สำหรับขั้นตอนติดตั้ง PWA, การยินยอม, การขอสิทธิ์ และ HTTPS บน Render.
+
+# FaceShooter V22 — Virtual PvP Arena
+
+See [V22-GUIDE.md](V22-GUIDE.md) first. The new default room type is a virtual multiplayer 3D arena, not a camera combat mode. Older sections below document legacy releases.
+
+# FaceShooter V21 — Icon HUD & API Efficiency
+
+- Open **Settings → จัดปุ่ม** to move/resize the virtual HUD icons, toggle labels and choose a handedness preset. Arcade includes separate AK/M4, reload and virtual drone-confirm controls. Team mode shows selected loadout and supports drone-confirm/camera/switch/settings/fullscreen/leave; weapon selection remains in the team lobby. Tap a virtual drone, then press the drone icon to confirm. No camera-based recognition.
+- Coalesces concurrent HTTP reads and orders cloud-setting writes; removes redundant disconnect fetch and camera-background requests. See `V21-AUDIT.md`.
+- Use the same `MONGODB_DB=cambattle` (or your existing configured name), session keys and Render settings. Deploy both frontend and backend; `/release.json` and `/api/health` should report 21.0.0.
+- Run `npm install`, `npm run build`, `npm test` before deployment. Tests are not a substitute for actual browser/device and network tests.
+
 # FaceShooter V20 — Live Camera HUD
 
 ## Scope
