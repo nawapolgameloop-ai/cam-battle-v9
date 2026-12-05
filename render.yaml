@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: cam-battle-v9
+    runtime: node
+    plan: starter
+    buildCommand: npm install --no-audit --no-fund && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    numInstances: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: COOKIE_SECURE
+        value: '1'
+      - key: REQUIRE_MONGO
+        value: '1'
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: cambattle
+      - key: PUBLIC_ORIGIN
+        sync: false

@@ -1,0 +1,8 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {newMatch,apply,tick,RULES} from '../server/game.mjs';
+import {countdownStage} from '../src/countdown-time.js';
+const a={id:'a',name:'Alpha'},b={id:'b',name:'Bravo'},ctx={markerOf:id=>'tag-'+id};
+function prepare(){const m=newMatch(a,b,'ar',1000);apply(m,a.id,{type:'ready'},ctx,2000);apply(m,b.id,{type:'ready'},ctx,3000);return m;}
+test('ten second preparation clock, one start, 300 second match and no pre-start actions',()=>{const m=prepare();assert.equal(m.startAt,13000);assert.equal(m.endAt,13000+RULES.roundMs);assert.equal(apply(m,a.id,{type:'ready'},ctx,4000).ok,false);assert.equal(m.startAt,13000);for(const type of ['fire','reload','switch'])assert.equal(apply(m,a.id,{type,weapon:'m4',marker:'tag-b',locked:true},ctx,12999).ok,false);assert.equal(m.players[0].shots,0);assert.equal(m.players[0].ammo.ak.mag,35);assert.equal(m.players[1].hp,100);assert.equal(tick(m,13000),true);assert.equal(m.status,'active');assert.equal(tick(m,13001),false);});
+test('shared timestamp drives 10 through 1 and START, with waiting for server',()=>{const m=prepare();for(let i=0;i<10;i++)assert.equal(countdownStage(m,3000+i*1000),10-i);assert.equal(countdownStage(m,13000),0);tick(m,13000);assert.equal(countdownStage(m,13000),'START');assert.equal(countdownStage(m,14500),null);});
+test('leave during countdown cancels and a new duel starts at ten again',()=>{const m=prepare();assert.equal(apply(m,a.id,{type:'leave'},ctx,5000).ok,true);assert.equal(m.winner,null);assert.equal(m.reason,'cancelled');assert.equal(countdownStage(m,5000),null);assert.equal(tick(m,14000),false);const next=prepare();assert.notEqual(next.id,m.id);assert.equal(countdownStage(next,3000),10);});

@@ -1,0 +1,6 @@
+// Run once against an empty Mongo database. Never merges or overwrites existing accounts.
+import {readFile} from 'node:fs/promises';
+import {MongoClient} from 'mongodb';
+const file=process.argv[2];if(!file||!process.env.MONGODB_URI)throw Error('Usage: set MONGODB_URI then node scripts/migrate-json.mjs path/to/users.json');
+const data=JSON.parse(await readFile(file,'utf8'));if(!Array.isArray(data.users)||data.users.some(u=>!u.id||!u.key||!u.hash||!u.salt||!u.marker))throw Error('Invalid legacy users file');data.friends=Array.isArray(data.friends)?data.friends:[];
+const client=new MongoClient(process.env.MONGODB_URI,{writeConcern:{w:'majority'},serverSelectionTimeoutMS:10000});try{await client.connect();const c=client.db(process.env.MONGODB_DB||'cambattle').collection('game_state');await c.updateOne({_id:'main'},{$setOnInsert:{revision:0,data:{users:[],friends:[]}}},{upsert:true});const r=await c.updateOne({_id:'main',revision:0,'data.users':{$size:0},'data.friends':{$size:0}},{$set:{data},$inc:{revision:1}});if(r.modifiedCount!==1)throw Error('Database not empty or has already been used; migration aborted');console.log(`Migrated ${data.users.length} accounts and ${data.friends.length} friendships.`);}finally{await client.close();}
