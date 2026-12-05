@@ -1,5 +1,5 @@
 import {randomUUID,randomInt} from 'node:crypto';
-export const ARCADE_MODES=['time','survival','challenge','training'];
+export const ARCADE_MODES=['time','survival','challenge','training','series'];
 export const SCORE_VALUES=[15,17,20,21,40];
 export const isArcade=mode=>ARCADE_MODES.includes(mode);
 export function makeTarget(now,mode){const kind=randomInt(5);return {id:randomUUID(),kind,points:SCORE_VALUES[kind],x:randomInt(15,86),y:randomInt(20,81),drift:randomInt(-8,9),born:now,expires:now+(mode==='survival'?3500:6000)};}

@@ -1,283 +1,382 @@
-
-> camera-battle-ar@10.0.0 test
-> node --test tests/*.test.mjs
-
 TAP version 13
 # Subtest: two independent accounts, online SSE lobby, invite/accept, ready, armor, fire, rewards and persistence
 ok 1 - two independent accounts, online SSE lobby, invite/accept, ready, armor, fire, rewards and persistence
   ---
-  duration_ms: 10746.625419
+  duration_ms: 10690.180201
   type: 'test'
   ...
 # Subtest: time attack: five minutes, authoritative points, combo, replay rejection, no real-world targeting
 ok 2 - time attack: five minutes, authoritative points, combo, replay rejection, no real-world targeting
   ---
-  duration_ms: 3.255679
+  duration_ms: 2.017473
   type: 'test'
   ...
 # Subtest: challenge ends when player completes 12 targets
 ok 3 - challenge ends when player completes 12 targets
   ---
-  duration_ms: 1.00117
+  duration_ms: 0.641888
   type: 'test'
   ...
 # Subtest: survival: targets expire, lives decrease, survival winner
 ok 4 - survival: targets expire, lives decrease, survival winner
   ---
-  duration_ms: 0.57639
+  duration_ms: 0.277819
   type: 'test'
   ...
 # Subtest: ten second preparation clock, one start, 300 second match and no pre-start actions
 ok 5 - ten second preparation clock, one start, 300 second match and no pre-start actions
   ---
-  duration_ms: 2.045465
+  duration_ms: 1.39858
   type: 'test'
   ...
 # Subtest: shared timestamp drives 10 through 1 and START, with waiting for server
 ok 6 - shared timestamp drives 10 through 1 and START, with waiting for server
   ---
-  duration_ms: 0.545954
+  duration_ms: 0.328375
   type: 'test'
   ...
 # Subtest: leave during countdown cancels and a new duel starts at ten again
 ok 7 - leave during countdown cancels and a new duel starts at ten again
   ---
-  duration_ms: 0.524161
+  duration_ms: 0.240784
   type: 'test'
   ...
 # Subtest: setup, readiness and default ammo
 ok 8 - setup, readiness and default ammo
   ---
-  duration_ms: 2.272988
+  duration_ms: 3.823748
   type: 'test'
   ...
 # Subtest: AR marker, misses, cooldown, armor and independent gun ammo
 ok 9 - AR marker, misses, cooldown, armor and independent gun ammo
   ---
-  duration_ms: 0.89542
+  duration_ms: 0.50413
   type: 'test'
   ...
 # Subtest: reload conserves total rounds, empty magazine and exhausted reserve
 ok 10 - reload conserves total rounds, empty magazine and exhausted reserve
   ---
-  duration_ms: 2.709065
+  duration_ms: 1.207892
   type: 'test'
   ...
 # Subtest: virtual mode rejected
 ok 11 - virtual mode rejected
   ---
-  duration_ms: 0.33128
+  duration_ms: 0.227754
   type: 'test'
   ...
 # Subtest: elimination, timer draw, and forfeit
 ok 12 - elimination, timer draw, and forfeit
   ---
-  duration_ms: 0.488617
+  duration_ms: 0.379592
+  type: 'test'
+  ...
+# Subtest: location permission is requested immediately through browser API
+ok 13 - location permission is requested immediately through browser API
+  ---
+  duration_ms: 0.816862
+  type: 'test'
+  ...
+# Subtest: insecure context, blocked policy and missing API are diagnosed
+ok 14 - insecure context, blocked policy and missing API are diagnosed
+  ---
+  duration_ms: 0.239101
+  type: 'test'
+  ...
+# Subtest: denial, unavailable location and timeout are distinguished
+ok 15 - denial, unavailable location and timeout are distinguished
+  ---
+  duration_ms: 0.178169
+  type: 'test'
+  ...
+# Subtest: synchronous browser exceptions are handled
+ok 16 - synchronous browser exceptions are handled
+  ---
+  duration_ms: 0.276036
   type: 'test'
   ...
 # Subtest: all twelve graphics/FPS combinations produce actual independent video constraints
-ok 13 - all twelve graphics/FPS combinations produce actual independent video constraints
+ok 17 - all twelve graphics/FPS combinations produce actual independent video constraints
   ---
-  duration_ms: 9.503491
+  duration_ms: 2.427862
   type: 'test'
   ...
 # Subtest: FPS and graphics validation preserves existing preferences
-ok 14 - FPS and graphics validation preserves existing preferences
+ok 18 - FPS and graphics validation preserves existing preferences
   ---
-  duration_ms: 1.897842
+  duration_ms: 0.598463
   type: 'test'
   ...
 # Subtest: requested stream options are passed to getUserMedia and returned
-ok 15 - requested stream options are passed to getUserMedia and returned
+ok 19 - requested stream options are passed to getUserMedia and returned
   ---
-  duration_ms: 0.486083
+  duration_ms: 0.246713
   type: 'test'
   ...
 # Subtest: only overconstrained requests retry with a soft frame rate, and report fallback
-ok 16 - only overconstrained requests retry with a soft frame rate, and report fallback
+ok 20 - only overconstrained requests retry with a soft frame rate, and report fallback
   ---
-  duration_ms: 0.465552
+  duration_ms: 0.260342
   type: 'test'
   ...
 # Subtest: permission denial is not retried or disguised
-ok 17 - permission denial is not retried or disguised
+ok 21 - permission denial is not retried or disguised
   ---
-  duration_ms: 1.017825
+  duration_ms: 0.598272
   type: 'test'
   ...
 # Subtest: reported track configuration and observed video FPS remain distinct
-ok 18 - reported track configuration and observed video FPS remain distinct
+ok 22 - reported track configuration and observed video FPS remain distinct
   ---
-  duration_ms: 0.336718
+  duration_ms: 0.19225
   type: 'test'
   ...
 # Subtest: frame counter calculation uses elapsed time and rejects invalid samples
-ok 19 - frame counter calculation uses elapsed time and rejects invalid samples
+ok 23 - frame counter calculation uses elapsed time and rejects invalid samples
   ---
-  duration_ms: 0.281565
+  duration_ms: 0.116936
   type: 'test'
   ...
 # Subtest: video monitor reports initial real track settings and cancels callbacks on cleanup
-ok 20 - video monitor reports initial real track settings and cancels callbacks on cleanup
+ok 24 - video monitor reports initial real track settings and cancels callbacks on cleanup
   ---
-  duration_ms: 0.54986
+  duration_ms: 0.330729
   type: 'test'
   ...
 # Subtest: settings defaults, damaged values and range validation
-ok 21 - settings defaults, damaged values and range validation
+ok 25 - settings defaults, damaged values and range validation
   ---
-  duration_ms: 4.483741
+  duration_ms: 2.565309
   type: 'test'
   ...
 # Subtest: presets mirror controls without modifying defaults
-ok 22 - presets mirror controls without modifying defaults
+ok 26 - presets mirror controls without modifying defaults
   ---
-  duration_ms: 0.658483
+  duration_ms: 0.329367
   type: 'test'
   ...
 # Subtest: drag geometry clamps to visible edges
-ok 23 - drag geometry clamps to visible edges
+ok 27 - drag geometry clamps to visible edges
   ---
-  duration_ms: 0.331099
+  duration_ms: 0.186962
   type: 'test'
   ...
 # Subtest: gesture sensitivity influences zoom and respects bounds
-ok 24 - gesture sensitivity influences zoom and respects bounds
+ok 28 - gesture sensitivity influences zoom and respects bounds
   ---
-  duration_ms: 0.205009
+  duration_ms: 0.115454
   type: 'test'
   ...
 # Subtest: local persistence, independent layouts, and storage failure handling
-ok 25 - local persistence, independent layouts, and storage failure handling
+ok 29 - local persistence, independent layouts, and storage failure handling
   ---
-  duration_ms: 1.103133
+  duration_ms: 0.481677
   type: 'test'
   ...
 # Subtest: authenticated online without SSE or GPS; friend invitations and training
-ok 26 - authenticated online without SSE or GPS; friend invitations and training
+ok 30 - authenticated online without SSE or GPS; friend invitations and training
   ---
-  duration_ms: 243.004743
+  duration_ms: 207.76404
   type: 'test'
   ...
 # Subtest: radius with uncertainty: inside, outside, borderline
-ok 27 - radius with uncertainty: inside, outside, borderline
+ok 31 - radius with uncertainty: inside, outside, borderline
   ---
-  duration_ms: 1.438048
+  duration_ms: 0.743642
   type: 'test'
   ...
 # Subtest: missing, stale, invalid and inaccurate fixes are denied
-ok 28 - missing, stale, invalid and inaccurate fixes are denied
+ok 32 - missing, stale, invalid and inaccurate fixes are denied
   ---
-  duration_ms: 0.380994
+  duration_ms: 0.35127
   type: 'test'
   ...
 # Subtest: friend request, consent, persistent friendship, GPS-gated invitations and no coordinates disclosed
-ok 29 - friend request, consent, persistent friendship, GPS-gated invitations and no coordinates disclosed
+ok 33 - friend request, consent, persistent friendship, GPS-gated invitations and no coordinates disclosed
   ---
-  duration_ms: 254.102533
+  duration_ms: 246.429304
   type: 'test'
   ...
 # Subtest: split client routes API and socket to backend; stores only session token; clears on logout/401
-ok 30 - split client routes API and socket to backend; stores only session token; clears on logout/401
+ok 34 - split client routes API and socket to backend; stores only session token; clears on logout/401
   ---
-  duration_ms: 38.389072
+  duration_ms: 38.793784
   type: 'test'
   ...
 # Subtest: split HTTP: exact origin, OPTIONS preflight, backend-only, bearer auth, logout
-ok 31 - split HTTP: exact origin, OPTIONS preflight, backend-only, bearer auth, logout
+ok 35 - split HTTP: exact origin, OPTIONS preflight, backend-only, bearer auth, logout
   ---
-  duration_ms: 167.612998
+  duration_ms: 92.986083
   type: 'test'
   ...
 # Subtest: split profile: authorized image upload and fetch across origins
-ok 32 - split profile: authorized image upload and fetch across origins
+ok 36 - split profile: authorized image upload and fetch across origins
   ---
-  duration_ms: 138.795053
+  duration_ms: 114.624521
   type: 'test'
   ...
 # Subtest: split WebSocket adapter: bearer protocol, deny wrong origin/token, invite, reconnect and logout
-ok 33 - split WebSocket adapter: bearer protocol, deny wrong origin/token, invite, reconnect and logout
+ok 37 - split WebSocket adapter: bearer protocol, deny wrong origin/token, invite, reconnect and logout
   ---
-  duration_ms: 104.946245
+  duration_ms: 125.04023
   type: 'test'
   ...
 # Subtest: split real WebSocket wire: negotiate cb-v1 without echoing token, ping and reconnect
-ok 34 - split real WebSocket wire: negotiate cb-v1 without echoing token, ping and reconnect # SKIP npm install ws required
+ok 38 - split real WebSocket wire: negotiate cb-v1 without echoing token, ping and reconnect # SKIP npm install ws required
   ---
-  duration_ms: 0.613195
+  duration_ms: 0.164529
+  type: 'test'
+  ...
+# Subtest: V11 share roundtrip preserves all normalized preferences and strips private fields
+ok 39 - V11 share roundtrip preserves all normalized preferences and strips private fields
+  ---
+  duration_ms: 3.992482
+  type: 'test'
+  ...
+# Subtest: V11 link keeps configuration in fragment and removes query parameters
+ok 40 - V11 link keeps configuration in fragment and removes query parameters
+  ---
+  duration_ms: 0.759475
+  type: 'test'
+  ...
+# Subtest: V11 invalid or oversized import fails closed; out of range normalized
+ok 41 - V11 invalid or oversized import fails closed; out of range normalized
+  ---
+  duration_ms: 1.296215
+  type: 'test'
+  ...
+# Subtest: V11 preferences stored separately by account on one device
+ok 42 - V11 preferences stored separately by account on one device
+  ---
+  duration_ms: 0.307063
+  type: 'test'
+  ...
+# Subtest: V11 starter inventory and separate diamonds survive store reload; legacy accounts default zero
+ok 43 - V11 starter inventory and separate diamonds survive store reload; legacy accounts default zero
+  ---
+  duration_ms: 54.147282
+  type: 'test'
+  ...
+# Subtest: V12 UID migration, uniqueness, friend request by UID, and persistence
+ok 44 - V12 UID migration, uniqueness, friend request by UID, and persistence
+  ---
+  duration_ms: 82.65134
+  type: 'test'
+  ...
+# Subtest: V12 cosmetics purchased once, validated, equipped and snapshotted into match
+ok 45 - V12 cosmetics purchased once, validated, equipped and snapshotted into match
+  ---
+  duration_ms: 102.520033
+  type: 'test'
+  ...
+# Subtest: V12 virtual target ammo, reload, cosmetic switching and scoring
+ok 46 - V12 virtual target ammo, reload, cosmetic switching and scoring
+  ---
+  duration_ms: 1.247171
+  type: 'test'
+  ...
+# Subtest: V12 authenticated purchase API and profile UID; no client pricing
+ok 47 - V12 authenticated purchase API and profile UID; no client pricing
+  ---
+  duration_ms: 110.465177
+  type: 'test'
+  ...
+# Subtest: series 2-0 ends immediately, fresh rounds and stale ready rejected
+ok 48 - series 2-0 ends immediately, fresh rounds and stale ready rejected
+  ---
+  duration_ms: 2.611579
+  type: 'test'
+  ...
+# Subtest: series 1-1 plays deciding third round, 2-1
+ok 49 - series 1-1 plays deciding third round, 2-1
+  ---
+  duration_ms: 0.405682
+  type: 'test'
+  ...
+# Subtest: three rounds with no two wins draw; private target stays private
+ok 50 - three rounds with no two wins draw; private target stays private
+  ---
+  duration_ms: 1.462896
+  type: 'test'
+  ...
+# Subtest: preflight checks camera frame and connectivity
+ok 51 - preflight checks camera frame and connectivity
+  ---
+  duration_ms: 0.913929
+  type: 'test'
+  ...
+# Subtest: preflight timeout and abort
+ok 52 - preflight timeout and abort
+  ---
+  duration_ms: 6.445762
   type: 'test'
   ...
 # Subtest: XP boundaries and cap at 100
-ok 35 - XP boundaries and cap at 100
+ok 53 - XP boundaries and cap at 100
   ---
-  duration_ms: 1.70431
+  duration_ms: 2.390111
   type: 'test'
   ...
 # Subtest: persistence adapter stores XP and restores existing records
-ok 36 - persistence adapter stores XP and restores existing records
+ok 54 - persistence adapter stores XP and restores existing records
   ---
-  duration_ms: 120.627887
+  duration_ms: 101.341586
   type: 'test'
   ...
 # Subtest: WebSocket protocol adapter: auth origin, private room, push, reconnect, dedupe and hidden opponent target
-ok 37 - WebSocket protocol adapter: auth origin, private room, push, reconnect, dedupe and hidden opponent target
+ok 55 - WebSocket protocol adapter: auth origin, private room, push, reconnect, dedupe and hidden opponent target
   ---
-  duration_ms: 182.441899
+  duration_ms: 194.565517
   type: 'test'
   ...
 # Subtest: AR is exactly five minutes after ten second countdown
-ok 38 - AR is exactly five minutes after ten second countdown
+ok 56 - AR is exactly five minutes after ten second countdown
   ---
-  duration_ms: 1.470027
+  duration_ms: 1.80999
   type: 'test'
   ...
 # Subtest: rear-only camera constraints survive fallback and reject reported front camera
-ok 39 - rear-only camera constraints survive fallback and reject reported front camera
+ok 57 - rear-only camera constraints survive fallback and reject reported front camera
   ---
-  duration_ms: 1.480994
+  duration_ms: 1.633815
   type: 'test'
   ...
 # Subtest: all ten HUD controls persist, old settings migrate, reticle size clamps independently
-ok 40 - all ten HUD controls persist, old settings migrate, reticle size clamps independently
+ok 58 - all ten HUD controls persist, old settings migrate, reticle size clamps independently
   ---
-  duration_ms: 0.901209
+  duration_ms: 0.805364
   type: 'test'
   ...
 # Subtest: avatar type and size validation
-ok 41 - avatar type and size validation
+ok 59 - avatar type and size validation
   ---
-  duration_ms: 0.505803
+  duration_ms: 0.612324
   type: 'test'
   ...
 # Subtest: history persists, restricts access, and does not expose secrets
-ok 42 - history persists, restricts access, and does not expose secrets
+ok 60 - history persists, restricts access, and does not expose secrets
   ---
-  duration_ms: 96.79236
+  duration_ms: 103.453842
   type: 'test'
   ...
 # Subtest: authenticated profile API upload/read/delete; private history; no marker leakage
-ok 43 - authenticated profile API upload/read/delete; private history; no marker leakage
+ok 61 - authenticated profile API upload/read/delete; private history; no marker leakage
   ---
-  duration_ms: 158.643337
+  duration_ms: 134.855685
   type: 'test'
   ...
 # Subtest: real WebSocket wire: authenticated login, ping, lobby and reconnect
-ok 44 - real WebSocket wire: authenticated login, ping, lobby and reconnect # SKIP npm install ws required
+ok 62 - real WebSocket wire: authenticated login, ping, lobby and reconnect # SKIP npm install ws required
   ---
-  duration_ms: 0.793757
+  duration_ms: 0.623801
   type: 'test'
   ...
-1..44
-# tests 44
+1..62
+# tests 62
 # suites 0
-# pass 42
+# pass 60
 # fail 0
 # cancelled 0
 # skipped 2
 # todo 0
-# duration_ms 10848.55736
-
-Additional verification:
-41 JS/JSX/MJS files parsed, zero syntax errors.
-npm ping failed: EAI_AGAIN registry.npmjs.org.
-Vite build, real ws wire tests, Atlas, Render, and mobile browser testing not verified in this environment.
+# duration_ms 10774.741294

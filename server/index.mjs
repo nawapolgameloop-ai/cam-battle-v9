@@ -25,7 +25,7 @@ export function createServer({dbPath=process.env.DB_PATH||resolve(root,'data/use
  const current=id=>matches.get(active.get(id));
  const busy=id=>{const m=current(id);return !!m&&m.status!=='ended';};
  const inRange=(a,b)=>online(a)&&online(b)&&nearby(positions.get(a),positions.get(b));
- const lobby=viewer=>[...new Set([...streams.keys(),...peers.keys(),...Array.from(presence.values(),v=>v.id)])].filter(id=>online(id)).map(id=>{const u=store.get(id);return {id,name:u.name,avatarVersion:u.avatarVersion||0,level:store.profile(u).level,wins:u.wins,busy:busy(id),nearby:inRange(viewer,id)};});
+ const lobby=viewer=>[...new Set([...streams.keys(),...peers.keys(),...Array.from(presence.values(),v=>v.id)])].filter(id=>online(id)).map(id=>{const u=store.get(id);return {id,uid:u.uid,name:u.name,avatarVersion:u.avatarVersion||0,level:store.profile(u).level,wins:u.wins,busy:busy(id),nearby:inRange(viewer,id)};});
  const friends=id=>store.social(id).map(f=>({...f,...(f.status==='friend'?{online:online(f.id),canInvite:inRange(id,f.id)&&!busy(f.id)&&!busy(id),canArcade:online(f.id)&&!busy(f.id)&&!busy(id)}:{})}));
  const gps=id=>({ready:fresh(positions.get(id)),accuracy:fresh(positions.get(id))?Math.round(positions.get(id).accuracy):null});
  const incoming=id=>[...invites.values()].filter(v=>v.to===id&&v.expires>Date.now());
@@ -67,6 +67,7 @@ export function createServer({dbPath=process.env.DB_PATH||resolve(root,'data/use
  if(method!=='POST')return send(res,404,{message:'Not found'});
  if(!rate('action:'+id,120,10000))return send(res,429,{message:'คำสั่งถี่เกินไป'});
  const b=await body(req,p==='/api/profile-avatar'?40000:8192);
+ if(p==='/api/cosmetic'){if(busy(id))return send(res,400,{message:'ปรับแต่งได้ใน Lobby เท่านั้น'});try{const me=store.changeCosmetic(id,b);return send(res,200,{me});}catch(e){return send(res,400,{message:e.message});}}
  if(p==='/api/profile-avatar'){if(!rate('avatar:'+id,5,60000))return send(res,429,{message:'เปลี่ยนรูปได้ไม่เกิน 5 ครั้งต่อนาที'});try{const me=store.setAvatar(id,b.avatar);broadcastLobby();return send(res,200,{me});}catch(e){return send(res,400,{message:e.message});}}
  if(p==='/api/friend-request'||p==='/api/friend-respond'||p==='/api/friend-remove'){
  if(!rate('social:'+id,20,60000))return send(res,429,{message:'ลองใหม่ใน 1 นาที'});
@@ -75,7 +76,7 @@ export function createServer({dbPath=process.env.DB_PATH||resolve(root,'data/use
  if(p==='/api/location-off'){positions.delete(id);clearArInvites(id);broadcastLobby();return send(res,200,{ok:true});}
  if(p==='/api/logout'){for(const peer of peers.get(id)||[])if(peer.sessionKey===s.key)peer.end();for(const [code,r] of rooms)if(r.host===id)rooms.delete(code);positions.delete(id);clearInvites(id);sessions.delete(s.key);presence.delete(s.key);if(!split)res.setHeader('Set-Cookie',cookie('',0));for(const r of streams.get(id)||[])if(r.sessionKey===s.key)r.end();if(![...presence.values()].some(v=>v.id===id)){offline.set(id,Date.now());}broadcastLobby();return send(res,200,{ok:true});}
 
- if(p==='/api/room-create'){if(busy(id)||!['ar','time','survival','challenge'].includes(b.mode))return send(res,400,{message:'ไม่สามารถสร้างห้อง'});if(b.mode==='ar'&&!fresh(positions.get(id)))return send(res,400,{message:'เปิด GPS ก่อนสร้างห้อง AR'});for(const [c,r] of rooms)if(r.host===id)rooms.delete(c);const code=randomBytes(4).toString('hex').toUpperCase();rooms.set(code,{code,host:id,mode:b.mode,expires:Date.now()+300000});broadcastLobby();return send(res,200,snapshot(id));}
+ if(p==='/api/room-create'){if(busy(id)||!['ar','time','survival','challenge','series'].includes(b.mode))return send(res,400,{message:'ไม่สามารถสร้างห้อง'});if(b.mode==='ar'&&!fresh(positions.get(id)))return send(res,400,{message:'เปิด GPS ก่อนสร้างห้อง AR'});for(const [c,r] of rooms)if(r.host===id)rooms.delete(c);const code=randomBytes(4).toString('hex').toUpperCase();rooms.set(code,{code,host:id,mode:b.mode,expires:Date.now()+300000});broadcastLobby();return send(res,200,snapshot(id));}
  if(p==='/api/room-cancel'){for(const [c,r] of rooms)if(r.host===id)rooms.delete(c);broadcastLobby();return send(res,200,snapshot(id));}
  if(p==='/api/room-join'){const r=typeof b.code==='string'&&rooms.get(b.code.trim().toUpperCase());if(!r||r.expires<=Date.now()||r.host===id||!online(r.host)||busy(r.host)||busy(id))return send(res,400,{message:'ห้องไม่พร้อมหรือหมดอายุ'});if(r.mode==='ar'&&!inRange(r.host,id))return send(res,400,{message:'GPS ไม่พร้อมหรืออยู่นอกระยะ'});const m=newMatch(store.get(r.host),store.get(id),r.mode);matches.set(m.id,m);for(const pl of m.players)active.set(pl.id,m.id);rooms.delete(r.code);clearInvites(r.host,id);broadcastLobby();broadcastMatch(m);return send(res,200,snapshot(id));}
  if(p==='/api/training'){if(busy(id))return send(res,400,{message:'กำลังแข่งขัน'});const m=newMatch(store.get(id),{id:'practice-'+randomBytes(12).toString('hex'),name:'PRACTICE'},'training');m.solo=true;m.players[1].ready=true;matches.set(m.id,m);active.set(id,m.id);clearInvites(id);broadcastLobby();broadcastMatch(m);return send(res,200,snapshot(id));}
