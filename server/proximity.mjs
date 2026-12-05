@@ -1,4 +1,4 @@
-export const MAX_RANGE=1000, TTL=25000, MAX_ACCURACY=100;
+export const MAX_RANGE=1000, TTL=40000, MAX_ACCURACY=100;
 export function validPosition(b,now=Date.now()){
  if(![b.lat,b.lon,b.accuracy,b.timestamp].every(Number.isFinite)||Math.abs(b.lat)>90||Math.abs(b.lon)>180||b.accuracy<=0||b.accuracy>MAX_ACCURACY||b.timestamp>now+5000||now-b.timestamp>TTL)return null;
  return {lat:b.lat,lon:b.lon,accuracy:b.accuracy,at:Math.min(now,b.timestamp)};

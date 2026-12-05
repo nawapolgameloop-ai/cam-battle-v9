@@ -1,3 +1,39 @@
+# CAM//BATTLE V17 — Room & GPS Reliability
+
+## Upgrade from V16
+- Create a private room immediately, even while GPS is acquiring a fix. Host and joining players must still grant GPS, pass the conservative 1 km radius (including uncertainty), and meet the original server ready/start requirements. A room is not permission to start a match without GPS.
+- Room administration and GPS use authenticated HTTPS requests even during WebSocket reconnect. Live token collection remains on WebSocket. If a room command fails, refresh the authoritative state before retrying. When WS is unavailable, the client polls state every 3 seconds; match start still requires the host's live connection.
+- First granted browser position is submitted immediately; high accuracy watch and periodic refresh, stale/invalid/over-100m fixes filtered, requests serialized, GPS revoked on background or stop. Server holds a previously accepted fix only until its 40-second TTL; a weak new reading does not immediately erase a still-fresh valid reading. Accurate fixes are not guaranteed indoors. Exact positions are not shared with other players.
+- Room screen displays GPS status, uncertainty, consent controls and command failure feedback. GPS changes refresh lobby eligibility. Health endpoint returns version 17.0.0 for deployment diagnostics.
+- Camera game rules unchanged: actual local camera, abstract token targets, team virtual shields, BO3/BO5. No real-person detection or aiming. Do not run while looking at the phone; play stationary in a safe private area.
+
+## Deploy / verify
+1. Back up project and database, preserve `.git` and existing Render environment variables. Replace source with V17; never commit `.env` or credentials.
+2. Run `npm install`, `npm run build`, `npm test` on your own machine. Both frontend and backend must deploy the same commit. Keep one backend instance.
+3. Open the actual backend URL followed by `/api/health`; expect `{"ok":true,"version":"17.0.0"}`. Open the frontend via HTTPS directly in Safari or Chrome. If the static site's Permissions-Policy is configured, use `camera=(self), geolocation=(self), microphone=()`.
+4. Log in, open Rooms, select team size and BO3/BO5, create room; copy the room code privately. Host and guests enable precise location, wait for GPS READY, then join, enable camera, and press READY. Start after all players are ready and host WS is live.
+5. If GPS accuracy is worse than 100m, do not fake coordinates; wait in a safe open area, verify phone location permissions and device automatic time. If creation fails, check backend health/version, frontend API URL, allowed origin, and exact displayed error; leave old rooms/queue if applicable.
+
+## Verified / not verified
+Node 22.16.0: 81 tests passed, 0 failed, 2 skipped (real ws package unavailable), including a real localhost split HTTP API test using ten accounts and local JSON store, not Atlas. Syntax parsed 67 JS/JSX files, no errors. Vite build attempted and failed: `vite: not found`. Actual browser, GPS hardware, real WebSocket, production Render and Atlas remain unverified. Rooms/sessions remain in memory; backend restart loses active rooms/sessions. No guarantee of 100% availability or GPS precision.
+
+## Previous V16 documentation (historical)
+# CAM//BATTLE V16 — Live Camera Teams
+
+Install as a complete replacement for V15; back up the project/database, keep `.git` and the existing Render environment variables. Deploy frontend and backend together. Use one backend instance.
+
+## What changed
+- Team room 1v1, 2v2, 3v3, 4v4, 5v5 now uses the local live camera as the only match background for participants. No simulated environment, no recorded/uploaded camera frames, no camera processing, no player recognition or real-person aiming. Spectators see scores only.
+- Open camera in the lobby, grant the browser permission, wait for the first decoded frame, then press Ready. Camera readiness is a local UI guard (not a server-verifiable attestation). GPS and all-ready server validation remain. Camera can stop briefly during switching; explicit front/back facing requests, stop on background/portrait/exit. The camera cannot guarantee support for every phone or FPS.
+- During rounds, the full-screen overlay shows team scores, round timer, camera switching and local abstract collectible tokens. Selecting a token is independent of the physical image. No actual-person hit detection and no weapon viewmodel over the live camera. Existing GLB models stay in the separate inventory gallery.
+- New optional VIRTUAL HP room rule (default in room creation UI; API defaults to previous score rules for compatibility). Collect abstract tokens for +10 points. Each team's shared virtual shield = max(0,100-floor(opponent round points/team size)). At zero, the round ends; the losing team sees YOU DEAD during the break (or in the final report), and all shields reset next round. Subtle edge-color feedback signals virtual shield loss. This is shared team HP, not individual hit points. No actual person is a target. The score-only rule remains available. BO3/BO5 supported in all private team room sizes, including 1v1. Existing separate quick-play modes unchanged.
+- V15 GPS, membership, teams, ready checks, match history and rewards remain; the camera stage does not transmit video to peers. Existing sessions and models preserved.
+
+## Verification and limitations
+`npm test`: 77 passed, 0 failed, 2 skipped (ws dependency absent). 65 JavaScript/JSX files syntax-parsed using TypeScript. The Vite build was attempted but failed because Vite/dependencies are not installed in this environment. No live camera, browser render, actual WebSocket, Atlas, or multi-phone end-to-end test has been completed. On Windows run `npm install`, `npm run build`, `npm test` before deploying. See TEST-RESULTS.txt. Do not use in roads, crowded areas, or while running with eyes on a phone.
+
+## Previous V15 documentation (historical; camera behavior superseded by V16)
+
 # CAM//BATTLE V15 — Team Operations
 
 Upgrade from V14. Use the same Render frontend/backend services and MongoDB configuration. Deploy both services together. Back up the existing project and database, preserve `.git`, and never commit `.env` or credentials.
