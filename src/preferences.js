@@ -1,5 +1,5 @@
 export const CONTROL_IDS=['ak','m4','knife','reload','fire','armor','camera','settings','fullscreen','leave'];
-export const LABELS={ak:'AK',m4:'M16',knife:'มีด',reload:'รีโหลด',fire:'ยิง',armor:'เกราะ',camera:'กล้อง',settings:'ตั้งค่า',fullscreen:'เต็มจอ',leave:'ออก'};
+export const LABELS={ak:'AK',m4:'M4',knife:'มีด',reload:'รีโหลด',fire:'ยิง',armor:'เกราะ',camera:'กล้อง',settings:'ตั้งค่า',fullscreen:'เต็มจอ',leave:'ออก'};
 const point=(x,y,size=1)=>({x,y,size});
 export const DEFAULT_LAYOUTS={landscape:{ak:point(9,83),m4:point(18,83),knife:point(27,83),reload:point(79,85),fire:point(91,69,1.35),armor:point(8,60),camera:point(92,34),settings:point(8,34),fullscreen:point(19,34),leave:point(35,83)},portrait:{ak:point(14,88),m4:point(31,88),knife:point(48,88),reload:point(71,88),fire:point(85,71,1.35),armor:point(14,70),camera:point(85,20),settings:point(14,20),fullscreen:point(32,20),leave:point(85,40)}};
 export const DEFAULT_PREFS={theme:'neutral',opacity:85,contrast:100,brightness:100,reticle:'white',reticleSize:100,frame:false,labels:true,volume:60,sound:true,vibrate:true,reducedMotion:false,hold:true,quality:'balanced',fps:30,showFps:false,fit:'contain',pinch:false,sensitivity:100,layouts:DEFAULT_LAYOUTS};

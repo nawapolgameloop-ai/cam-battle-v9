@@ -1,3 +1,4 @@
+import {normalizePrefs} from '../src/preferences.js';
 import {makeUid,cosmetics,updateCosmetic} from './cosmetics.mjs';
 import {avatarBytes,publicProfile,recordHistory} from './profiles.mjs';
 import {progression,matchXP} from './levels.mjs';
@@ -23,4 +24,8 @@ export function createStore(path,adapter=null){if(!adapter)mkdirSync(dirname(pat
  function details(id,viewer){const u=get(id);if(!u)return null;const isFriend=id===viewer||db.friends.some(f=>f.accepted&&((f.from===id&&f.to===viewer)||(f.from===viewer&&f.to===id)));return {...publicProfile(u,progression),history:isFriend?(u.history||[]):null};}
  function avatar(id){const u=get(id);return u?.avatar?Buffer.from(u.avatar,'base64'):null;}
  function changeCosmetic(id,body){const u=get(id);updateCosmetic(u,body);save();return profile(u);}
- return {changeCosmetic,setAvatar,details,avatar,flush:()=>adapter?.flush(),healthy:()=>adapter?.healthy()??true,get,register,login,profile,spend,reward,social,friendRequest,friendRespond,friendRemove,leaderboard};}
+ function getSettings(id){const u=get(id);return u?.cloudSettings?{prefs:normalizePrefs(u.cloudSettings.prefs),updatedAt:u.cloudSettings.updatedAt}:null;}
+ function putSettings(id,prefs){const u=get(id);if(!u||!prefs||typeof prefs!=='object'||Array.isArray(prefs))throw Error('การตั้งค่าไม่ถูกต้อง');u.cloudSettings={prefs:normalizePrefs(prefs),updatedAt:Date.now()};save();return getSettings(id);}
+ function teamStats(id){const u=get(id),history=Array.isArray(u?.teamHistory)?u.teamHistory:[],all=u?.teamTotals||{played:0,wins:0,mvp:0,points:0};const day=new Date().toISOString().slice(0,10);const daily=u?.teamDaily?.day===day?u.teamDaily:{day,played:0,points:0};return {history,totals:all,daily,achievements:[{name:'First Match',done:all.played>=1},{name:'Team Champion',done:all.wins>=1},{name:'MVP',done:all.mvp>=1},{name:'1000 Points',done:all.points>=1000}]};}
+ function recordTeam(r){for(const p of r.players){const u=get(p.id);if(!u)continue;u.teamHistory=Array.isArray(u.teamHistory)?u.teamHistory:[];if(u.teamHistory.some(h=>h.id===r.matchKey))continue;const result=r.winner===null?'draw':p.team===r.winner?'win':'loss',mvp=r.mvp===p.id;u.teamHistory.unshift({id:r.matchKey,endedAt:r.endedAt,size:r.size,best:r.best,result,score:p.total,wins:[...r.wins],mvp});u.teamHistory=u.teamHistory.slice(0,30);u.teamTotals=u.teamTotals||{played:0,wins:0,mvp:0,points:0};u.teamTotals.played++;u.teamTotals.wins+=Number(result==='win');u.teamTotals.mvp+=Number(mvp);u.teamTotals.points+=p.total;const day=new Date(r.endedAt).toISOString().slice(0,10);if(u.teamDaily?.day!==day)u.teamDaily={day,played:0,points:0};u.teamDaily.played++;u.teamDaily.points+=p.total;}save();}
+ return {teamStats,recordTeam,getSettings,putSettings,changeCosmetic,setAvatar,details,avatar,flush:()=>adapter?.flush(),healthy:()=>adapter?.healthy()??true,get,register,login,profile,spend,reward,social,friendRequest,friendRespond,friendRemove,leaderboard};}

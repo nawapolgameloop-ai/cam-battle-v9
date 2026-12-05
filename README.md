@@ -1,3 +1,45 @@
+# CAM//BATTLE V15 — Team Operations
+
+Upgrade from V14. Use the same Render frontend/backend services and MongoDB configuration. Deploy both services together. Back up the existing project and database, preserve `.git`, and never commit `.env` or credentials.
+
+## New team rooms
+- Lobby > ห้อง: create a private room with 1v1, 2v2, 3v3, 4v4 or 5v5; optional password and opt-in score spectators. Share the room code privately. No public discovery or map of nearby members.
+- GPS is consent-based. The server validates fresh positions and conservative 1 km distance (including reported accuracy) to the host on admission, readiness and first countdown. It never returns coordinates to room participants. GPS can be spoofed and is not an identity or safety guarantee.
+- Two teams (ALPHA and BRAVO), balanced capacity, switch to an available team, select AK/M4 as cosmetic equipment, ready/unready, host kick in lobby, and host start only when both teams are full and all players are ready. Changing a loadout resets that player's ready state; team changes or member joins/leaves reset readiness.
+- New team competition is a **fully virtual graphical-target arena**, separate from the existing live camera modes. No person detection, physical-person hit detection, targeting, or in-camera weapon rig added. The previous 1v1 camera modes and training remain accessible; new team loadouts do not alter scoring.
+- BO3 or BO5; 60 seconds per round, 10 seconds countdown, 5 seconds between rounds. The server assigns private one-use target IDs, adds 10 points on valid collection and rejects replays/too-frequent commands. Team scores decide each round. Tied rounds count toward the limit without granting a win; if no team reaches the threshold, the greater number of round wins wins, or draw when equal. MVP is highest individual total; name breaks ties.
+- Spectators see scores, team roster and results, not target IDs or video. Host rematch resets the series when the roster is still full. Leaving an ongoing match cancels it; brief connection interruptions can resume while the room still exists. Rooms are in memory, expire after 30 minutes in lobby or 60 minutes after completion, and cannot survive backend restart. No automatic team matchmaking; existing Quick Play remains 1v1.
+- Team Career saves 30 recent team results, cumulative stats, daily progress (UTC) and achievements in existing user records, no new paid rewards or ranking changes. Existing MongoDB adapter is retained; test uses local JSON store, not Atlas.
+
+## Verification
+Run `npm install`, `npm run build`, `npm test` locally. 72 passing tests, 2 skipped because `ws` is unavailable in this test environment; JSX syntax parsed with TypeScript. npm offline install failed because the Vite plugin was not cached. Browser UI, production build, actual WebSocket networking, GPU, Render, MongoDB Atlas and 10-phone concurrency remain unverified. Server-side rate and replay checks do not constitute full anti-cheat. Use one backend instance for in-memory rooms.
+
+## Previous V14 documentation
+
+# CAM//BATTLE V14 — Resource Center & 3D Gallery
+
+Full V13 project with V14 updates. Uses the existing Render Static Site + Web Service and MongoDB configuration. Keep the existing Git repository, environment variables and database. Do not commit secrets.
+
+## V14 changes
+- Original three-column lobby, compact navigation, Resource Manager, optional 3D gallery. No borrowed game UI art or character assets.
+- Two selected GLB files, embedded textures resized to at most 1024px. All original animation clips are retained. M4 legacy specular/glossiness materials converted approximately to PBR; appearance may differ. Gallery supports orbit, zoom, preview of draw/idle/reload/holster clips where available, and material tint on the identified collectible mesh. Sticker and accessory selections remain as cosmetic metadata, not 3D decals or detailed attachments. No in-camera weapon rig.
+- Actual model download progress, SHA-256 and size checking, browser Cache Storage with cancellation and clear cache. Cache covers the two GLBs, not the full website, audio or physical environment. No camera image storage or upload.
+- Front/rear camera selection in graphical target competition, practice and local camera preview. Old marker mode remains rear-only. Stop existing camera tracks before starting the other camera. Front/rear availability depends on device and permission. Switching can briefly interrupt video.
+- Quick Play queue for consenting players of the same graphical target mode; expires in 2 minutes. Best-of-three remains server-scored. No new physical-person targeting or real-world HP detection.
+- Cloud Settings: Settings > Share > backup/restore; authenticated, explicitly confirmed restore, normalized whitelist. Uses the same MongoDB snapshot. Not automatic cross-device synchronization.
+- Adaptive pixel ratio in the standalone 3D gallery (not adaptive camera FPS). Existing network metrics, reconnect and anti-duplicate/server-side score validation retained; no new spatial audio or comprehensive anti-cheat. Rank and real payments remain disabled.
+- Removed optional hand-tracking UI and external MediaPipe dependency to reduce resource usage; the two selected models replace the original low-poly gallery.
+
+## Installation (Windows CMD)
+Extract ZIP, copy contents into existing repository preserving `.git`, `.env` and other local configuration. `npm install --include=dev --no-audit --no-fund`, then `npm run build`, then `npm test`. Run `npm run dev` for local development, or deploy the frontend and backend together. Three.js is a new dependency. Models are bundled in public/models, each under 100 MB; no Git LFS required for these optimized files. For mobile, use HTTPS, allow camera/location in browser and rotate landscape. Set Render Static Site Permissions-Policy header to `camera=(self), geolocation=(self), microphone=()` if not already configured.
+
+## Verification and limitations
+65 tests passed, 0 failed, 2 skipped (WebSocket dependency needed). Syntax parser checked 59 JS/JSX/MJS sources. Verified GLB header/buffer bounds, clip names, hash and size. Tested new HTTP cloud-settings and quick-match API locally with two accounts. npm install timed out in this environment; `npm run build` failed with `vite: not found`. No actual GPU rendering, mobile camera, real WebSocket, Render or Atlas end-to-end verification. No guarantee of all-device support or zero lag. See TEST-RESULTS.txt and MODEL-LICENSES.md. Models are for standalone gallery/virtual entertainment; live camera mode uses abstract screen targets. Do not point phones at people as targets or use while running or in traffic.
+
+---
+
+## Earlier version reference (V13 and older; superseded where described above)
+
 # CAM//BATTLE V13 — Live Camera Series
 
 ## V13 update (on the full V12 source)

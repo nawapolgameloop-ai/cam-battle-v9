@@ -49,3 +49,14 @@ export function monitorCamera(video,track,report,fallback=false){
   }
   return ()=>{live=false;clearInterval(interval);if(callback!==null)video.cancelVideoFrameCallback?.(callback);};
 }
+// Explicit front/rear selection for abstract target mode and local preview.
+// Never fall back to the opposite camera silently.
+export async function openFacingCamera(devices,quality,fps,facing='environment'){
+ if(!['environment','user'].includes(facing))throw Error('ไม่รองรับกล้องที่เลือก');
+ if(!devices?.getUserMedia)throw Error('กล้องต้องใช้ HTTPS หรือ localhost');
+ const c=cameraConstraints(quality,fps);c.video.facingMode={exact:facing};
+ async function request(constraints,fallback){const stream=await devices.getUserMedia(constraints);const track=stream.getVideoTracks?.()[0];const actual=track?.getSettings?.().facingMode;if(!track||(actual&&actual!==facing)||(!actual&&!devices.getSupportedConstraints?.().facingMode)){stream.getTracks().forEach(t=>t.stop());throw Error('ไม่สามารถยืนยันกล้องที่เลือก');}return {stream,fallback,facing};}
+ try{return await request(c,false);}catch(e){if(e.name!=='OverconstrainedError')throw e;return request({...c,video:{...c.video,frameRate:{ideal:c.video.frameRate.ideal}}},true);}
+}
+// Hysteresis for gallery rendering only, based on observed render-frame duration.
+export function galleryResolution(samples,ratio){if(samples.length<20)return ratio;const mean=samples.reduce((a,b)=>a+b,0)/samples.length;return mean>28?Math.max(.65,ratio-.15):mean<18?Math.min(1.35,ratio+.05):ratio;}
