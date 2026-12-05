@@ -61,3 +61,4 @@ To migrate V7 `data/users.json`, stop all running servers and use an empty Atlas
 5. Disconnect network briefly, reconnect and verify same room and authoritative state. Finish a match; check XP and history both accounts; restart server and verify Mongo data.
 6. Do not expose the service publicly until this checklist and security review pass.
 "# cam-battle-v9" 
+"# cam-battle-v9" 
