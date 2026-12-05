@@ -17,8 +17,11 @@ const Bullet=({size=28})=><svg viewBox="0 0 24 24" width={size} height={size} fi
 const gunSrc=w=>w==='ak'?'/armory/ak.webp':'/armory/m16.webp';
 function Bar({value,max=100,enemy,armor}){return <div className={'ar-bar'+(enemy?' enemy':'')+(armor?' armor':'')}><i style={{width:`${Math.max(0,Math.min(100,value/max*100))}%`}}/></div>;}
 
+const ACK_KEY='fs-ar-ack';
+const seenAck=()=>{try{return localStorage.getItem(ACK_KEY)==='1';}catch{return false;}};
+const rememberAck=()=>{try{localStorage.setItem(ACK_KEY,'1');}catch{}};
 export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLeave,prefs}){
- const [ack,setAck]=useState(false);
+ const [ack,setAck]=useState(seenAck);
  const cam=useTeamCamera({prefs,allowed:ack});
  const wrap=useRef(null),seq=useRef(0),hold=useRef(null),aimRef=useRef(NO_AIM);
  const [aim,setAim]=useState(NO_AIM),[det,setDet]=useState('idle'),[sel,setSel]=useState(null),[mark,setMark]=useState(null),[note,setNote]=useState(''),[flash,setFlash]=useState(false),[kick,setKick]=useState(0);
@@ -91,13 +94,14 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const timer=active?r.endAt-now:r.status==='countdown'?r.startAt-now:r.nextAt-now;
  const detText=det==='ready'?'TARGET AI · ON-DEVICE':det==='loading'?'กำลังโหลดตัวตรวจจับคน…':det==='error'?'โหลดตัวตรวจจับไม่สำเร็จ · ต้องมีอินเทอร์เน็ต':'';
 
- if(!ack)return <div className="ar-screen ar-safety" ref={wrap} role="dialog" aria-modal="true" aria-label="ความปลอดภัยก่อนเล่น"><div className="ar-safety-card"><ShieldAlert size={34}/><h2>AR DUEL · อ่านก่อนเล่น</h2><ul><li>เล่นเฉพาะกับ<b>ผู้เล่นที่อยู่ในห้องและยินยอม</b>เท่านั้น ห้ามเล็งหรือถ่ายคนที่ไม่ได้เล่น</li><li>ปืนและการยิงเป็นกราฟิกบนหน้าจอเท่านั้น · ภาพกล้องประมวลผลในเครื่อง <b>ไม่ถูกอัปโหลด</b></li><li>มองทางจริงเสมอ ห้ามเล่นขณะเดินข้ามถนน ขับรถ หรือในที่คับคั่ง/ที่ห้ามถ่ายภาพ</li><li>ในที่สาธารณะ ให้แจ้งคนรอบข้างหรือเจ้าของสถานที่ว่ากำลังเล่นเกมผ่านกล้อง</li></ul><button className="primary" onClick={()=>{unlockAudio();enterLandscape();setAck(true);}}><Camera size={18}/> เข้าใจแล้ว · เปิดกล้อง</button><button className="secondary" onClick={onLeave}>ออกจากห้อง</button></div></div>;
+ if(!ack)return <div className="ar-screen ar-safety" ref={wrap} role="dialog" aria-modal="true" aria-label="ความปลอดภัยก่อนเล่น"><div className="ar-safety-card"><ShieldAlert size={34}/><h2>AR DUEL · อ่านก่อนเล่น</h2><ul><li>เล่นเฉพาะกับ<b>ผู้เล่นที่อยู่ในห้องและยินยอม</b>เท่านั้น ห้ามเล็งหรือถ่ายคนที่ไม่ได้เล่น</li><li>ปืนและการยิงเป็นกราฟิกบนหน้าจอเท่านั้น · ภาพกล้องประมวลผลในเครื่อง <b>ไม่ถูกอัปโหลด</b></li><li>มองทางจริงเสมอ ห้ามเล่นขณะเดินข้ามถนน ขับรถ หรือในที่คับคั่ง/ที่ห้ามถ่ายภาพ</li><li>ในที่สาธารณะ ให้แจ้งคนรอบข้างหรือเจ้าของสถานที่ว่ากำลังเล่นเกมผ่านกล้อง</li></ul><button className="primary" onClick={()=>{unlockAudio();enterLandscape();rememberAck();setAck(true);}}><Camera size={18}/> เข้าใจแล้ว · เปิดกล้อง</button><button className="secondary" onClick={onLeave}>ออกจากห้อง</button></div></div>;
 
  const hp=mine.hp,armor=mine.armor??0,reserve=mine.reserve??0,reloading=!!mine.reloadUntil,noAmmo=mine.ammo===0&&reserve===0;
  const foeHp=target?.ar?.hp??0;
- return <div className={'ar-screen'+(flash?' is-hit':'')} ref={wrap}>
+ const hurt=Math.max(0,Math.min(1,1-(hp+armor*.4)/(100+MAX_ARMOR*.4)));
+ return <div className={'ar-screen'+(flash?' is-hit':'')+(hp<=30&&alive?' low':'')} ref={wrap} style={{'--hurt':hurt}}>
   <video ref={cam.video} className="ar-video" muted autoPlay playsInline aria-label="ภาพสดจากกล้อง" style={{visibility:cam.ready?'visible':'hidden'}}/>
-  <div className="ar-vignette" aria-hidden="true"/><div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
+  <div className="ar-vignette" aria-hidden="true"/><div className="ar-blood" aria-hidden="true"/><div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
   {aim.boxes.map((b,i)=>{const locked=aim.locked&&aim.box===b;return <div key={i} className={'ar-box'+(locked?' locked':'')} style={{left:b.x,top:b.y,width:b.w,height:b.h}}>{locked&&<span className="ar-tag"><b>{target?.name||'TARGET'}</b><em>{aim.zone==='head'?'HEAD':'BODY'}</em><i><u style={{width:`${Math.max(0,Math.min(100,foeHp))}%`}}/></i></span>}</div>;})}
   <div className={'ar-cross'+(aim.locked?' locked':'')} aria-hidden="true"><i/><b/></div>
   {mark&&<div key={mark.k} className={'ar-hitmark'+(mark.head?' head':'')} aria-live="polite">{mark.kill?'ELIMINATED':mark.grenade?'GRENADE':mark.head?'HEADSHOT':'HIT'} −{mark.dmg}</div>}

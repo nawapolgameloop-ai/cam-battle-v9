@@ -87,3 +87,15 @@ body:has(.ar-screen) .toast{z-index:1300}
 }
 @media(max-width:760px){.ar-bottom{max-width:calc(100vw - 230px)}.ar-slot.wpn span{display:none}.ar-slot.wpn{width:60px}.ar-slot.wpn img{height:28px}}
 @media(prefers-reduced-motion:reduce){.ar-gun-in.kick,.ar-gun.reloading .ar-gun-in,.ar-muzzle{animation:none}.ar-muzzle{opacity:.0}}
+
+/* ===== V27: blood on the screen edges — grows as HP drops (like the concept art), throbs when low ===== */
+.ar-blood{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:calc(var(--hurt,0)*1.15);transition:opacity .45s;
+ background:
+  radial-gradient(circle at 3% 9%,#9b0f22dd 0 5%,transparent 11%),radial-gradient(circle at 10% 2%,#7d0a1ad0 0 4%,transparent 9%),
+  radial-gradient(circle at 97% 12%,#9b0f22dd 0 5%,transparent 12%),radial-gradient(circle at 90% 3%,#7d0a1ad0 0 4%,transparent 9%),
+  radial-gradient(circle at 5% 92%,#8a0c1fdd 0 6%,transparent 13%),radial-gradient(circle at 14% 99%,#7d0a1ad0 0 5%,transparent 10%),
+  radial-gradient(circle at 96% 90%,#8a0c1fdd 0 6%,transparent 13%),radial-gradient(circle at 86% 99%,#7d0a1ad0 0 5%,transparent 10%),
+  radial-gradient(ellipse at center,transparent 52%,#6d0818aa 82%,#4d0510ee 100%)}
+.ar-screen.low .ar-blood{animation:ar-throb 1.1s ease-in-out infinite}
+@keyframes ar-throb{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
+@media(prefers-reduced-motion:reduce){.ar-screen.low .ar-blood{animation:none}}

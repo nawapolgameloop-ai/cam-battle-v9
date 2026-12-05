@@ -1,0 +1,23 @@
+/* PRACTICE MODE — drones + badge (HUD itself comes from ar-duel.css) */
+.pr-badge{display:block;margin:1px 0 2px;padding:1px 8px;font-size:10px;font-weight:900;letter-spacing:.08em;color:#1b1203;background:#ffd35c;border-radius:3px;white-space:nowrap}
+.pr-drone{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;color:#8fdcff;filter:drop-shadow(0 0 8px #3ff3ff88);animation:pr-in .45s ease-out}
+.pr-drone svg{width:100%;height:100%;overflow:visible}
+.pr-ring{fill:none;stroke:currentColor;stroke-width:1.2;stroke-dasharray:6 5;opacity:.5}
+.pr-arms{stroke:#cfefff;stroke-width:3;stroke-linecap:round}
+.pr-rotor{fill:#cfefff33;stroke:#cfefff;stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:pr-spin .16s linear infinite}
+.pr-body{fill:#10303c;stroke:currentColor;stroke-width:2.5}
+.pr-core{fill:#3ff3ff;opacity:.9}
+.pr-drone.aiming{color:#ff4d5e;filter:drop-shadow(0 0 12px #ff4d5ecc)}
+.pr-drone.aiming .pr-core{fill:#ff4d5e;animation:pr-blink .2s steps(2) infinite}
+.pr-drone.locked .pr-ring{stroke:#ff4d5e;opacity:1;stroke-dasharray:none}
+.pr-drone.hit{filter:brightness(2) drop-shadow(0 0 14px #fff)}
+.pr-drone.dead{animation:pr-down .5s ease-in forwards}
+.pr-drone .ar-tag{top:-30px;pointer-events:none}
+.pr-sb{position:absolute;right:4px;bottom:2px;font-size:9px;font-weight:900}
+.ar-slot.item{position:relative}
+.pr-result{display:flex;gap:10px;margin-top:6px}
+@keyframes pr-spin{to{transform:scaleX(.25)}}
+@keyframes pr-blink{50%{opacity:.2}}
+@keyframes pr-in{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes pr-down{to{opacity:0;transform:translate(-50%,40%) rotate(40deg) scale(.6)}}
+@media(prefers-reduced-motion:reduce){.pr-rotor{animation:none}.pr-drone{animation:none}}
