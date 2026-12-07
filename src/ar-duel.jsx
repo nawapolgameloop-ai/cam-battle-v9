@@ -101,8 +101,8 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const hurt=Math.max(0,Math.min(1,1-(hp+armor*.4)/(100+MAX_ARMOR*.4)));
  return <div className={'ar-screen'+(flash?' is-hit':'')+(hp<=30&&alive?' low':'')} ref={wrap} style={{'--hurt':hurt}}>
   <video ref={cam.video} className="ar-video" muted autoPlay playsInline aria-label="ภาพสดจากกล้อง" style={{visibility:cam.ready?'visible':'hidden'}}/>
-  <div className="ar-vignette" aria-hidden="true"/><div className="ar-blood" aria-hidden="true"/><div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
-  {aim.boxes.map((b,i)=>{const locked=aim.locked&&aim.box===b;return <div key={i} className={'ar-box'+(locked?' locked':'')} style={{left:b.x,top:b.y,width:b.w,height:b.h}}>{locked&&<span className="ar-tag"><b>{target?.name||'TARGET'}</b><em>{aim.zone==='head'?'HEAD':'BODY'}</em><i><u style={{width:`${Math.max(0,Math.min(100,foeHp))}%`}}/></i></span>}</div>;})}
+  <div className="ar-vignette" aria-hidden="true"/><div className="ar-frame" aria-hidden="true"><i className="tl"/><i className="tr"/><i className="bl"/><i className="br"/><u className="rl"/><u className="rr"/></div><div className="ar-blood" aria-hidden="true"/><div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
+  {aim.boxes.map((b,i)=>{const locked=aim.locked&&aim.box===b;return <div key={i} className={'ar-box'+(locked?' locked':'')+(b.cover?' cover':'')} style={{left:b.x,top:b.y,width:b.w,height:b.h}}>{b.cover&&<span className="ar-cover">COVER · หลบอยู่</span>}{locked&&<span className="ar-tag"><b>{target?.name||'TARGET'}</b><em>{aim.zone==='head'?'HEAD':'BODY'}</em><i><u style={{width:`${Math.max(0,Math.min(100,foeHp))}%`}}/></i></span>}</div>;})}
   <div className={'ar-cross'+(aim.locked?' locked':'')} aria-hidden="true"><i/><b/></div>
   {mark&&<div key={mark.k} className={'ar-hitmark'+(mark.head?' head':'')} aria-live="polite">{mark.kill?'ELIMINATED':mark.grenade?'GRENADE':mark.head?'HEADSHOT':'HIT'} −{mark.dmg}</div>}
   {note&&<div className="ar-note" role="status">{note}</div>}

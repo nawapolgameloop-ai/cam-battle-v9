@@ -38,3 +38,9 @@ test('V27 UI wiring: practice uses the FIRE button, is labelled, and the lobby n
  assert.doesNotMatch(t,/VIRTUAL PvP<\/button>/);assert.match(t,/AR DUEL/);
  assert.match(d,/ar-blood/);assert.match(p,/ar-blood/);assert.match(css,/\.ar-blood/);
 });
+test('V27 wiring: quick duel button, gyro-anchored drones and cover display are connected',()=>{
+ const m=read('src/main.jsx'),p=read('src/ar-practice.jsx'),d=read('src/ar-duel.jsx');
+ assert.match(m,/op:'quick'/);assert.match(m,/quick-cancel/);assert.match(m,/QUICK DUEL/);
+ assert.match(p,/deviceorientation/);assert.match(p,/requestSensors/);assert.match(p,/projectWorld/);assert.match(p,/spawnWorldDrone/);
+ assert.match(d,/ar-cover/);
+});

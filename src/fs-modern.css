@@ -1,0 +1,157 @@
+/* FaceShooter V28 — unified game UI layer. Imported LAST. Visual-only: colours, surfaces, motion, buttons, auth, invite flow.
+   Layout rules from earlier files are intentionally left alone so every screen keeps fitting on small phones.
+   Motion is transform/opacity only (GPU-cheap) and is switched off by prefers-reduced-motion or the in-game "reduced motion" setting. */
+:root{
+ --fs-bg:#0a0810;--fs-bg-2:#120d17;--fs-surface:#17111d;--fs-surface-2:#1f1726;--fs-line:#3a2a38;--fs-line-hi:#6a3a4a;
+ --fs-red:#ff3b52;--fs-red-hi:#ff5c70;--fs-red-lo:#c8112f;--fs-cyan:#3de6ff;--fs-gold:#ffc857;--fs-green:#37e08a;
+ --fs-ink:#f6eef2;--fs-ink-2:#c9b9c3;--fs-ink-3:#9a8793;
+ --fs-radius:12px;--fs-radius-lg:18px;--fs-ease:cubic-bezier(.22,1,.36,1);--fs-spring:cubic-bezier(.34,1.56,.64,1);
+ --acid:var(--fs-red-hi);--line:var(--fs-line);--muted:var(--fs-ink-3);
+ font-family:'Inter','Noto Sans Thai','Sarabun',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--fs-bg);color:var(--fs-ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:#ff3b5266;color:#fff}
+body:not(.in-match) :focus-visible{outline:2px solid var(--fs-cyan);outline-offset:2px;border-radius:8px}
+
+/* ---------- buttons: one consistent family everywhere outside live matches ---------- */
+body:not(.in-match) .primary,body:not(.in-match) .secondary,body:not(.in-match) .text-button{-webkit-user-select:none;user-select:none;transition:transform .14s var(--fs-ease),box-shadow .2s,filter .2s,background .2s,border-color .2s}
+body:not(.in-match) .primary{position:relative;overflow:hidden;isolation:isolate;color:#fff;background:linear-gradient(180deg,var(--fs-red-hi) 0,var(--fs-red) 46%,var(--fs-red-lo) 100%);border:1px solid #ff8a98;border-radius:var(--fs-radius);min-height:46px;font-weight:800;letter-spacing:.02em;text-shadow:0 1px 0 #0005;box-shadow:0 8px 20px -8px #ff3b52cc,inset 0 1px 0 #ffffff44,inset 0 -2px 0 #0003}
+body:not(.in-match) .primary::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,#ffffff38 50%,transparent 65%);transform:translateX(-120%)}
+body:not(.in-match) .primary:hover:not(:disabled){background:linear-gradient(180deg,#ff7384 0,#ff4a60 46%,#d3163a 100%);transform:translateY(-1px);filter:saturate(1.08)}
+body:not(.in-match) .primary:hover:not(:disabled)::after{transform:translateX(120%);transition:transform .55s var(--fs-ease)}
+body:not(.in-match) .primary:active:not(:disabled),body:not(.in-match) .secondary:active:not(:disabled){transform:translateY(1px) scale(.97);filter:brightness(.94)}
+body:not(.in-match) .secondary{color:var(--fs-ink);background:linear-gradient(180deg,#261c2e,#1a1322);border:1px solid #4a3446;border-radius:var(--fs-radius);min-height:44px;font-weight:700;box-shadow:inset 0 1px 0 #ffffff12,0 4px 12px -6px #000a}
+body:not(.in-match) .secondary:hover:not(:disabled){border-color:var(--fs-cyan);background:linear-gradient(180deg,#2c2136,#1e1626);box-shadow:0 0 0 1px #3de6ff44,0 6px 18px -8px #3de6ff88}
+body:not(.in-match) .primary.small,body:not(.in-match) .secondary.small{min-height:38px;padding:7px 14px;font-size:.78rem;border-radius:10px}
+body:not(.in-match) .primary:disabled,body:not(.in-match) .secondary:disabled{opacity:.46;filter:grayscale(.55);box-shadow:none;cursor:not-allowed}
+body:not(.in-match) .text-button{color:var(--fs-red-hi);font-weight:700;min-height:40px;padding:8px 6px}
+body:not(.in-match) .text-button:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+body:not(.in-match) .icon-btn{width:40px;height:40px;border-radius:12px;color:var(--fs-ink-2);background:linear-gradient(180deg,#221a29,#16101c);border:1px solid #43303f;transition:transform .14s var(--fs-ease),border-color .2s,color .2s,background .2s}
+body:not(.in-match) .icon-btn:hover{color:#fff;border-color:var(--fs-cyan)}body:not(.in-match) .icon-btn:active{transform:scale(.92)}
+
+/* ---------- surfaces ---------- */
+body:not(.in-match) .panel,body:not(.in-match) .team-card{background:linear-gradient(160deg,var(--fs-surface-2),var(--fs-surface) 70%);border:1px solid var(--fs-line);border-radius:var(--fs-radius-lg);box-shadow:0 14px 34px -18px #000d,inset 0 1px 0 #ffffff0d}
+body:not(.in-match) .player,body:not(.in-match) .friend-row,body:not(.in-match) .invite{background:linear-gradient(180deg,#1d1524,#161019);border:1px solid #3c2b38;border-radius:14px;transition:border-color .2s,transform .2s var(--fs-ease)}
+body:not(.in-match) .player:hover,body:not(.in-match) .friend-row:hover{border-color:var(--fs-line-hi)}
+body:not(.in-match) .friend-row.is-online{border-left:3px solid var(--fs-green)}
+body:not(.in-match) .invite{border-color:#ff3b5266;background:linear-gradient(180deg,#2a1520,#1a0f16)}
+body:not(.in-match) .player-avatar{border:2px solid #6a3a4a;background:linear-gradient(145deg,#4b2432,#2a1722);color:#ffe4e9;box-shadow:0 0 0 2px #0006}
+body:not(.in-match) .level-pill{background:linear-gradient(180deg,#ffd978,#e9a62c);color:#2a1a02;border:0;border-radius:999px;font-weight:900;letter-spacing:.03em}
+body:not(.in-match) .eyebrow{letter-spacing:.18em;color:var(--fs-ink-3)}body:not(.in-match) .eyebrow.accent,body:not(.in-match) .accent{color:var(--fs-red-hi)}
+body:not(.in-match) .muted{color:var(--fs-ink-3)}
+body:not(.in-match) .toast{background:linear-gradient(180deg,#3a1722,#26101a);border:1px solid #ff3b5288;color:#ffd5db;border-radius:14px;box-shadow:0 14px 40px -10px #000c,0 0 0 1px #0006}
+
+/* ---------- top bar + tabs ---------- */
+.topbar{position:relative;background:linear-gradient(180deg,#171019f2,#0f0a13f2)!important;border-bottom:1px solid #2d1f2b!important}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--fs-red) 30%,var(--fs-cyan) 70%,transparent);opacity:.8;transform-origin:left}
+.connection{border-radius:999px}
+.lobby-tabs button{position:relative;color:var(--fs-ink-2);background:linear-gradient(180deg,#221a29,#171019)!important;border:1px solid #3d2c3a!important;border-radius:999px!important;font-weight:800;letter-spacing:.01em;transition:background .2s,color .2s,border-color .2s,transform .14s var(--fs-ease)}
+.lobby-tabs button:hover{color:#fff;border-color:var(--fs-line-hi)!important}
+.lobby-tabs button:active{transform:scale(.95)}
+.lobby-tabs button.selected,.v14-lobby .lobby-tabs button.selected{color:#fff!important;background:linear-gradient(180deg,#ff5c70,#c8112f)!important;border-color:#ff8a98!important;box-shadow:0 6px 18px -8px #ff3b52,inset 0 1px 0 #fff4}
+.fs-badge{position:absolute;top:3px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--fs-gold);box-shadow:0 0 0 2px #171019,0 0 10px var(--fs-gold)}
+.welcome h1 span{color:var(--fs-red-hi)}
+.stats{background:linear-gradient(180deg,#1f1726,#161019)!important;border-color:var(--fs-line)!important;border-radius:14px!important}
+.stats strong{font-variant-numeric:tabular-nums}
+.mode{background:linear-gradient(110deg,#2a1b27,#181019)!important;border-color:#4d3441!important;border-radius:12px!important;transition:border-color .2s,transform .16s var(--fs-ease)}
+.mode:hover{border-color:var(--fs-red-hi)!important}.mode:active{transform:scale(.98)}
+.mode.selected{border-color:var(--fs-red-hi)!important;box-shadow:0 0 0 1px #ff3b5266,0 10px 24px -14px #ff3b52}
+.location-panel{background:linear-gradient(180deg,#1b1620,#13101a)!important;border-color:#3c2f40!important;border-radius:14px!important}
+.online-tag i,.fs-online-label i{background:var(--fs-green);box-shadow:0 0 8px var(--fs-green)}
+
+/* ---------- inputs ---------- */
+body:not(.in-match) .form input,body:not(.in-match) .friend-form input,body:not(.in-match) .team-card input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:46px;color:#fff;background:#120d17;border:1px solid #4a3446;border-radius:var(--fs-radius);padding:12px 14px;font-size:16px;transition:border-color .2s,box-shadow .2s,background .2s}
+body:not(.in-match) .form input::placeholder,body:not(.in-match) .friend-form input::placeholder{color:#7d6b77}
+body:not(.in-match) .form input:focus,body:not(.in-match) .friend-form input:focus,body:not(.in-match) .team-card input:focus{outline:none;border-color:var(--fs-cyan);background:#150f1b;box-shadow:0 0 0 3px #3de6ff2e}
+.team-segments button{border-radius:10px;font-weight:800}.team-segments button[aria-pressed=true]{background:linear-gradient(180deg,#ff5c70,#c8112f);color:#fff;border-color:#ff8a98}
+
+/* ---------- login: animated tactical backdrop, glass panel, password reveal ---------- */
+.fs-auth{position:relative;isolation:isolate;background:var(--fs-bg)!important}
+.fs-auth::before{content:"";position:absolute;inset:-48px;z-index:-1;pointer-events:none;background-image:linear-gradient(#ff3b5214 1px,transparent 1px),linear-gradient(90deg,#ff3b5214 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 75%);animation:fs-grid 7s linear infinite}
+.fs-auth .fs-auth-hero{background:radial-gradient(ellipse at 45% 50%,#5a1226cc 0,transparent 68%)!important;border-right:1px solid #4a2430!important}
+.fs-auth .fs-auth-panel{background:linear-gradient(140deg,#23121bd9,#0f0b12ee 72%)!important}
+.fs-auth .fs-cover{border:1px solid #7a3444;border-radius:16px;box-shadow:0 24px 60px -24px #ff3b5288,inset 0 0 0 1px #ffffff10;animation:fs-float 6s ease-in-out infinite}
+.fs-auth .fs-panel-inner{padding:clamp(16px,3vw,28px);border:1px solid #4a2d3b;border-radius:22px;background:linear-gradient(180deg,#1d1219cc,#130d15cc);box-shadow:0 30px 70px -30px #000,0 0 0 1px #0007,inset 0 1px 0 #ffffff12}
+.fs-auth .auth-panel h2{background:linear-gradient(180deg,#fff,#ffc9d1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs-auth .form label{color:var(--fs-ink-2);font-size:.82rem;font-weight:800;letter-spacing:.02em}
+.fs-auth .form input{min-height:48px;background:#120c15;border-color:#4a2f3d;border-radius:12px;font-size:16px}
+.fs-auth .form input:focus{border-color:var(--fs-cyan);outline:none;box-shadow:0 0 0 3px #3de6ff2e}
+.fs-auth .form .fs-login-button.primary{min-height:50px;border-radius:14px;font-size:.95rem;letter-spacing:.04em;background:linear-gradient(180deg,var(--fs-red-hi),var(--fs-red) 46%,var(--fs-red-lo));border:1px solid #ff8a98;box-shadow:0 12px 28px -10px #ff3b52,inset 0 1px 0 #ffffff44}
+.fs-auth .form .fs-login-button.primary:hover:not(:disabled){background:linear-gradient(180deg,#ff7384,#ff4a60 46%,#d3163a)}
+.fs-auth .fs-remember{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--fs-ink-3);min-height:40px}
+.fs-auth .fs-remember input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--fs-red)}
+.fs-pass{position:relative;display:block}
+.fs-pass input{padding-right:92px!important}
+.fs-eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;min-height:38px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid #4a2f3d;background:linear-gradient(180deg,#2a1d29,#1a121b);color:var(--fs-ink-2);font-size:12px;font-weight:800;transition:color .2s,border-color .2s,background .2s}
+.fs-eye:hover,.fs-eye[aria-pressed=true]{color:#fff;border-color:var(--fs-cyan);background:#1f2a33}
+.fs-eye:active{transform:translateY(-50%) scale(.94)}
+.fs-session-notice{border-radius:12px}
+
+/* ---------- team lobby extras ---------- */
+.fs-invite-panel h3{display:flex;align-items:center;gap:8px}
+.fs-radar-wait{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;border:1px dashed #6a3a4a;border-radius:12px;background:#ff3b520d;color:var(--fs-ink-2);font-size:.82rem}
+.fs-radar-wait svg{color:var(--fs-red-hi);flex:none;animation:fs-spin 2.4s linear infinite}
+.fs-invite-list{display:grid;gap:8px;max-height:210px;overflow:auto;overscroll-behavior:contain;padding-right:2px}
+.fs-invite-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #3c2b38;border-radius:14px;background:linear-gradient(180deg,#1d1524,#161019)}
+.fs-invite-row.off{opacity:.55}
+.fs-invite-who{flex:1;min-width:0;display:grid;gap:2px}.fs-invite-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fs-invite-who small{display:flex;align-items:center;gap:6px;color:var(--fs-ink-3);font-size:.7rem}
+.fs-dot{width:8px;height:8px;border-radius:50%;background:#5b4a56;display:inline-block}.fs-dot.on{background:var(--fs-green);box-shadow:0 0 8px var(--fs-green)}
+
+/* ---------- invitation popup (incoming challenge) ---------- */
+.fs-invite-overlay{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 38%,#ff3b5238,#06040ad9 72%);animation:fs-fade .25s ease-out both}
+.fs-invite-card{position:relative;overflow:hidden;width:min(94vw,400px);max-height:100%;display:grid;gap:10px;justify-items:center;text-align:center;padding:20px 18px 18px;border:1px solid #ff6b7e;border-radius:24px;background:linear-gradient(170deg,#2b1521,#150d16 62%);box-shadow:0 0 0 1px #000,0 28px 80px -20px #000,0 0 46px -8px #ff3b5299,inset 0 1px 0 #ffffff1c;animation:fs-pop .5s var(--fs-spring) both,fs-glow 2.2s ease-in-out .5s infinite}
+.fs-invite-scan{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,#3de6ff,transparent);opacity:.7;animation:fs-scan 2.6s linear infinite;pointer-events:none}
+.fs-invite-kicker{grid-area:k;display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:#ff3b5226;border:1px solid #ff3b5266;color:#ffb3bd;font-size:11px;font-weight:900;letter-spacing:.18em}
+.fs-invite-hero{grid-area:h;position:relative;width:132px;height:132px;display:grid;place-items:center;margin:2px 0}
+.fs-ping{position:absolute;inset:14px;border-radius:50%;border:2px solid #ff3b52;opacity:0;animation:fs-ping 2s ease-out infinite}.fs-ping.p2{animation-delay:1s;border-color:var(--fs-cyan)}
+.fs-ring{position:absolute;inset:0;width:100%;height:100%}.fs-ring-track{fill:none;stroke:#ffffff1a;stroke-width:5}.fs-ring-bar{fill:none;stroke:var(--fs-cyan);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .28s linear;filter:drop-shadow(0 0 5px #3de6ff)}
+.fs-invite-avatar .player-avatar{width:86px;height:86px;flex-basis:86px;font-size:28px;font-weight:900;border:3px solid #ffd2d8;box-shadow:0 0 0 3px #0008,0 10px 26px -8px #000}
+.fs-invite-timer{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);min-width:34px;padding:2px 9px;border-radius:999px;background:#0b0710;border:1px solid var(--fs-cyan);color:var(--fs-cyan);font-size:13px;font-variant-numeric:tabular-nums}
+.fs-invite-card h2{grid-area:t;margin:0;font-size:clamp(19px,4.5vw,24px);line-height:1.25;color:#fff;overflow-wrap:anywhere}.fs-invite-card h2 span{color:#ff8a98}
+.fs-invite-meta{grid-area:m;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0}.fs-invite-meta em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--fs-ink-2);padding:4px 10px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1c}
+.fs-invite-hint{grid-area:i;margin:0;max-width:34ch;color:var(--fs-ink-3);font-size:12px;line-height:1.5}
+.fs-invite-actions{grid-area:a;display:grid;grid-template-columns:1fr 1.5fr;gap:10px;width:100%;margin-top:4px}
+.fs-invite-actions button{width:100%!important;min-height:52px!important}
+.fs-accept.primary{background:linear-gradient(180deg,#52f0a0,#1fb870 55%,#128a54)!important;border-color:#98ffd0!important;color:#04200f!important;text-shadow:none!important;box-shadow:0 10px 24px -8px #37e08a,inset 0 1px 0 #fff6!important}
+.fs-spin{animation:fs-spin .9s linear infinite}
+.fs-toasts{position:fixed;z-index:12100;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;gap:8px;width:max-content;max-width:92vw;pointer-events:none}
+.fs-toast{display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:14px;color:#fff;font-size:.85rem;font-weight:700;background:linear-gradient(180deg,#2b1521,#1a0f16);border:1px solid #ff6b7e88;box-shadow:0 14px 36px -10px #000,0 0 22px -8px #ff3b52;animation:fs-drop .4s var(--fs-spring) both}.fs-toast svg{color:var(--fs-red-hi);flex:none}
+
+/* short landscape phones: two-column card so nothing is cut off */
+@media (max-height:480px){
+ .fs-invite-card{width:min(92vw,620px);grid-template-columns:auto 1fr;grid-template-areas:"h k" "h t" "h m" "h a";justify-items:start;text-align:left;column-gap:18px;row-gap:6px;padding:12px 16px}
+ .fs-invite-hero{width:104px;height:104px;margin:0}.fs-invite-avatar .player-avatar{width:66px;height:66px;flex-basis:66px;font-size:22px}
+ .fs-invite-hint{display:none}.fs-invite-meta{justify-content:flex-start}.fs-invite-card h2{font-size:18px}.fs-invite-actions{max-width:360px}.fs-invite-actions button{min-height:44px!important}
+}
+/* portrait phones: the lobby, login and invitations work in portrait; only live camera play asks for landscape */
+@media (orientation:portrait){body:not(:has(.ar-screen,.fs-live-team,.fs-live-arcade,.team-camera-full,.cb-match,.ar-practice)) .rotate-gate{display:none!important}}
+
+@keyframes fs-grid{to{transform:translate(48px,48px)}}
+@keyframes fs-float{50%{transform:translateY(-4px)}}
+@keyframes fs-fade{from{opacity:0}to{opacity:1}}
+@keyframes fs-pop{0%{opacity:0;transform:translateY(24px) scale(.88)}100%{opacity:1;transform:none}}
+@keyframes fs-glow{50%{box-shadow:0 0 0 1px #000,0 28px 80px -20px #000,0 0 64px -4px #ff3b52cc,inset 0 1px 0 #ffffff1c}}
+@keyframes fs-scan{0%{transform:translateY(0)}100%{transform:translateY(420px)}}
+@keyframes fs-ping{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(1.55)}}
+@keyframes fs-drop{from{opacity:0;transform:translateY(-16px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes fs-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fs-auth::before,.fs-auth .fs-cover,.fs-invite-card,.fs-invite-scan,.fs-ping,.fs-toast,.fs-invite-overlay,.fs-radar-wait svg{animation:none!important}.fs-ping{display:none}body:not(.in-match) .primary::after{display:none}}
+html[data-motion="reduced"] .fs-auth::before,html[data-motion="reduced"] .fs-auth .fs-cover,html[data-motion="reduced"] .fs-invite-card,html[data-motion="reduced"] .fs-invite-scan,html[data-motion="reduced"] .fs-ping,html[data-motion="reduced"] .fs-toast,html[data-motion="reduced"] .fs-invite-overlay,html[data-motion="reduced"] .fs-radar-wait svg{animation:none!important}html[data-motion="reduced"] .fs-ping{display:none}html[data-motion="reduced"] body:not(.in-match) .primary::after{display:none}
+@media (update:slow),(max-width:420px) and (max-resolution:1.5dppx){.fs-auth::before{animation:none}.fs-auth .fs-cover{animation:none}}
+
+/* compact landscape phones: keep the whole login form on one screen (these must stay after the rules above) */
+@media (max-height:470px) and (orientation:landscape){
+ .fs-auth .fs-panel-inner{padding:8px 12px;border-radius:16px}
+ .fs-auth .auth-panel h2{font-size:20px;margin:2px 0}
+ .fs-auth .auth-panel .muted{font-size:11px;line-height:1.35}
+ .fs-auth .form{margin-top:6px;gap:5px}
+ .fs-auth .form label{font-size:11px;gap:3px}
+ .fs-auth .form input{min-height:36px;padding:6px 10px;font-size:15px;border-radius:10px}
+ .fs-pass input{padding-right:84px!important}.fs-eye{min-height:30px;min-width:40px;padding:0 9px;font-size:11px}
+ .fs-auth .fs-remember{min-height:26px;font-size:11px}.fs-auth .fs-remember input{width:16px;height:16px}
+ .fs-auth .form .fs-login-button.primary{min-height:40px;font-size:.82rem;border-radius:11px;padding:6px 12px}
+ .fs-auth .text-button{min-height:26px;padding:2px 4px;font-size:11px;margin-top:2px}
+ .fs-auth .safety{display:none}.fs-auth .fs-session-notice{padding:5px 8px;font-size:11px}
+}
+body:not(.in-match) .text-button{background:transparent!important;border:0!important;box-shadow:none!important;min-width:0;width:auto}

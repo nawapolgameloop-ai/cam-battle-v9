@@ -21,3 +21,5 @@
 @keyframes pr-in{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes pr-down{to{opacity:0;transform:translate(-50%,40%) rotate(40deg) scale(.6)}}
 @media(prefers-reduced-motion:reduce){.pr-rotor{animation:none}.pr-drone{animation:none}}
+.pr-hint{position:absolute;z-index:7;top:50%;transform:translateY(-50%);padding:8px 14px;font-weight:900;font-size:14px;color:#fff;background:#2a0b13dd;border:1px solid #ff4d5e;border-radius:6px;pointer-events:none;animation:pr-blink 1s ease-in-out infinite}
+.pr-hint.left{left:max(12px,env(safe-area-inset-left))}.pr-hint.right{right:max(12px,env(safe-area-inset-right))}

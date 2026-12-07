@@ -16,3 +16,12 @@ export function playCountdownAudio(step){
  if(buf){const src=ctx.createBufferSource();src.buffer=buf;src.connect(gain);src.onended=()=>{src.disconnect();gain.disconnect();};src.start();}
  else{const t=ctx.currentTime,o=ctx.createOscillator();o.frequency.value=key==='start'?880:440;o.connect(gain);gain.gain.setValueAtTime(Math.max(.001,volume*.15),t);gain.gain.exponentialRampToValueAtTime(.001,t+.14);o.onended=()=>{o.disconnect();gain.disconnect();};o.start(t);o.stop(t+.15);}
 }
+
+// V28 UI sounds: tiny synthesized cues (no files, no network). Respect the same sound switch and volume as in-game audio.
+const UI_NOTES={tap:[[620,.04,'triangle',.05]],tab:[[520,.045,'triangle',.05],[780,.05,'triangle',.05]],accept:[[523,.09,'square',.06],[784,.14,'square',.06]],decline:[[330,.1,'sawtooth',.045],[220,.14,'sawtooth',.045]],join:[[440,.08,'triangle',.07],[660,.08,'triangle',.07],[880,.16,'triangle',.07]],error:[[200,.16,'square',.05]],ready:[[660,.07,'square',.05],[990,.12,'square',.05]],invite:[[784,.11,'triangle',.09],[988,.11,'triangle',.09],[1175,.2,'triangle',.09]]};
+export function uiSound(type){
+ if(!enabled||volume===0)return;const notes=UI_NOTES[type];if(!notes)return;
+ try{unlockAudio();if(!ctx||ctx.state!=='running')return;let t=ctx.currentTime;
+  for(const [freq,dur,wave,level] of notes){const o=ctx.createOscillator(),g=ctx.createGain();o.type=wave;o.frequency.setValueAtTime(freq,t);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,level*volume*1.6),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.onended=()=>{o.disconnect();g.disconnect();};o.start(t);o.stop(t+dur+.02);t+=dur*.82;}
+ }catch{}
+}

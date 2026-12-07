@@ -99,3 +99,15 @@ body:has(.ar-screen) .toast{z-index:1300}
 .ar-screen.low .ar-blood{animation:ar-throb 1.1s ease-in-out infinite}
 @keyframes ar-throb{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
 @media(prefers-reduced-motion:reduce){.ar-screen.low .ar-blood{animation:none}}
+.ar-box.cover{border:1px dashed #ffb56b;opacity:.8}.ar-cover{position:absolute;left:50%;top:-22px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#ffd7a8;background:#2a1a08cc;padding:1px 8px;border-radius:3px;white-space:nowrap}
+
+/* ===== V29: visor frame (corner brackets + side rulers) like the concept art ===== */
+.ar-frame{position:absolute;inset:0;z-index:3;pointer-events:none}
+.ar-frame i{position:absolute;width:clamp(60px,12vh,110px);height:clamp(90px,22vh,200px);border:3px solid var(--c);filter:drop-shadow(0 0 6px #3ff3ffaa)}
+.ar-frame i.tl{left:calc(env(safe-area-inset-left) + 6px);top:calc(env(safe-area-inset-top) + 54px);border-right:0;border-bottom:0;border-radius:18px 0 0 0}
+.ar-frame i.tr{right:calc(env(safe-area-inset-right) + 6px);top:calc(env(safe-area-inset-top) + 54px);border-left:0;border-bottom:0;border-radius:0 18px 0 0}
+.ar-frame i.bl{left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 10px);border-right:0;border-top:0;border-radius:0 0 0 18px}
+.ar-frame i.br{right:calc(env(safe-area-inset-right) + 6px);bottom:calc(env(safe-area-inset-bottom) + 10px);border-left:0;border-top:0;border-radius:0 0 18px 0}
+.ar-frame u{position:absolute;top:34%;width:12px;height:30%;text-decoration:none;opacity:.7;background:repeating-linear-gradient(to bottom,var(--c) 0 2px,transparent 2px 8px)}
+.ar-frame u.rl{left:calc(env(safe-area-inset-left) + 14px)}.ar-frame u.rr{right:calc(env(safe-area-inset-right) + 14px)}
+@media(max-height:420px){.ar-frame u{display:none}}

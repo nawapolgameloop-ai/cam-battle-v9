@@ -3,7 +3,8 @@ import {Settings2,LogOut,RefreshCw,Camera,Radar,User,Shield,Bot} from 'lucide-re
 import {sound,unlockAudio} from './audio.js';
 import {useTeamCamera} from './team-camera.jsx';
 import {enterLandscape,leaveFullscreen} from './landscape.jsx';
-import {PRACTICE,spawnDrone,stepDrone,droneUnderCrosshair,applyPlayerDamage} from './ar-practice-logic.js';
+import {PRACTICE,spawnDrone,stepDrone,spawnWorldDrone,stepWorldDrone,droneGeo,droneUnderCrosshair,applyPlayerDamage} from './ar-practice-logic.js';
+import {rotationMatrix,forward,azimuthOf,wrapPi,projectWorld,screenAngle,needsSensorPermission,requestSensors} from './ar-orient.js';
 import './ar-duel.css';
 import './ar-practice.css';
 
@@ -19,7 +20,8 @@ const seenAck=()=>{try{return localStorage.getItem(ACK_KEY)==='1';}catch{return 
 const rememberAck=()=>{try{localStorage.setItem(ACK_KEY,'1');}catch{}};
 
 export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
- const [ack,setAck]=useState(seenAck);
+ const [ack,setAck]=useState(()=>seenAck()&&!needsSensorPermission());   // iOS needs a tap every session to allow motion sensors
+ const sens=useRef({R:null,at:0});
  const cam=useTeamCamera({prefs,allowed:ack});
  const wrap=useRef(null),hold=useRef(null);
  const [weapon,setWeapon]=useState('m4'),[shootBack,setShootBack]=useState(true);
@@ -28,13 +30,15 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
  // Mutable game state lives in a ref so the loop and the FIRE handler always see the latest values.
  const g=useRef(null);
  const fresh=()=>({phase:'ready',startAt:0,endAt:0,hp:PRACTICE.hp,armor:PRACTICE.armor,ammo:PRACTICE.mag,reserve:PRACTICE.reserve,reloadUntil:0,nextFire:0,
-  drones:[],nextSpawn:0,id:0,shots:0,hits:0,kills:0,score:0,damageTaken:0,lastHurt:0});
+  drones:[],nextSpawn:0,id:0,shots:0,hits:0,kills:0,score:0,damageTaken:0,lastHurt:0,world:false,hint:null});
  if(!g.current)g.current=fresh();
  const G=g.current;
  const opt=useRef({weapon,shootBack});opt.current={weapon,shootBack};
 
  useEffect(()=>{document.body.classList.add('team-camera-full');return()=>{document.body.classList.remove('team-camera-full');leaveFullscreen();};},[]);
  useEffect(()=>{if(ack)cam.open();},[ack]);
+ // Phone orientation → drones stay fixed in the real world; turn the phone to find them.
+ useEffect(()=>{if(!ack)return;const h=e=>{if(e.alpha==null||e.beta==null||e.gamma==null)return;sens.current={R:rotationMatrix(e.alpha,e.beta,e.gamma),at:Date.now()};};window.addEventListener('deviceorientation',h);return()=>window.removeEventListener('deviceorientation',h);},[ack]);
 
  // Start a 3 s countdown as soon as the camera is ready.
  useEffect(()=>{if(cam.ready&&G.phase==='ready'){G.phase='countdown';G.startAt=Date.now()+3000;setUi(n=>n+1);}},[cam.ready]);
@@ -45,19 +49,24 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
   const loop=t=>{
    raf=requestAnimationFrame(loop);
    const dt=Math.min(.1,(t-last)/1000);last=t;const now=Date.now();
-   if(G.phase==='countdown'&&now>=G.startAt){G.phase='active';G.endAt=now+PRACTICE.roundMs;G.nextSpawn=now;}
+   if(G.phase==='countdown'&&now>=G.startAt){G.phase='active';G.endAt=now+PRACTICE.roundMs;G.nextSpawn=now;G.world=!!sens.current.R&&now-sens.current.at<1500;}
    if(G.phase==='active'&&!settingsOpen&&!document.hidden){
     if(now>=G.endAt||G.hp<=0){G.phase='over';clearInterval(hold.current);}
     if(G.reloadUntil&&now>=G.reloadUntil){const take=Math.min(PRACTICE.mag-G.ammo,G.reserve);G.ammo+=take;G.reserve-=take;G.reloadUntil=0;}
-    if(G.drones.length<PRACTICE.maxDrones&&now>=G.nextSpawn){G.drones.push(spawnDrone(++G.id,now));G.nextSpawn=now+PRACTICE.spawnGapMs;}
+    const R=G.world&&now-sens.current.at<1500?sens.current.R:null,fwdAz=R?azimuthOf(forward(R)):0;
+    if(G.drones.filter(d=>!d.dead).length<PRACTICE.maxDrones&&now>=G.nextSpawn&&(!G.world||R)){G.drones.push(G.world?spawnWorldDrone(++G.id,now,fwdAz):spawnDrone(++G.id,now));G.nextSpawn=now+PRACTICE.spawnGapMs;}
+    const el=wrap.current,W=el?.clientWidth||0,H=el?.clientHeight||0,ang=screenAngle();let visible=false,nearest=null;
     for(const d of G.drones){
-     stepDrone(d,dt,now);
-     if(opt.current.shootBack&&d.aim&&now>=d.fireAt&&!d.dead){ // telegraphed shot: d.aim was set .6 s earlier
+     if(d.world)stepWorldDrone(d,dt,now);else stepDrone(d,dt,now);
+     if(W&&H){if(d.world){if(R){const q=projectWorld(R,d.az,d.el,ang,W,H);d.vis=q.vis;d.px=q.x;d.py=q.y;d.pr=Math.max(14,Math.tan(d.ang*Math.PI/360)*q.fpx/q.f);}else d.vis=false;}else{d.vis=true;d.px=d.x*W;d.py=d.y*H;d.pr=d.size*H/2;}}
+     if(!d.dead){if(d.vis&&d.px>-d.pr&&d.px<W+d.pr&&d.py>-d.pr&&d.py<H+d.pr)visible=true;else if(d.world&&R){const dl=wrapPi(d.az-fwdAz);if(!nearest||Math.abs(dl)<Math.abs(nearest.dl))nearest={dl};}}
+     if(opt.current.shootBack&&d.aim&&now>=d.fireAt&&!d.dead&&d.vis!==false){ // telegraphed shot: d.aim was set .6 s earlier
       d.fireAt=now+PRACTICE.droneFireGapMs+Math.random()*1500;d.aim=false;
       const lost=applyPlayerDamage(G,PRACTICE.droneDamage);if(lost>0){G.lastHurt=now;setFlash(true);try{navigator.vibrate?.([90,30,60]);}catch{}sound('damage');setTimeout(()=>setFlash(false),480);}
-     }else if(opt.current.shootBack&&!d.aim&&!d.dead&&now>=d.fireAt-PRACTICE.telegraphMs){d.aim=true;}
+     }else if(opt.current.shootBack&&!d.aim&&!d.dead&&d.vis!==false&&now>=d.fireAt-PRACTICE.telegraphMs){d.aim=true;}
     }
     G.drones=G.drones.filter(d=>!(d.dead&&now-d.diedAt>500));
+    G.hint=!visible&&nearest?(nearest.dl>0?'left':'right'):null;
    }
    setUi(n=>(n+1)%1e6);
   };
@@ -93,7 +102,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
  const restart=()=>{Object.assign(G,fresh());G.phase='countdown';G.startAt=Date.now()+3000;setUi(n=>n+1);};
  const switchWeapon=w=>{if(w===weapon)return;G.nextFire=Math.max(G.nextFire,Date.now()+PRACTICE.switchMs);setWeapon(w);sound('reload');};
 
- if(!ack)return <div className="ar-screen ar-safety" role="dialog" aria-modal="true" aria-label="โหมดซ้อม"><div className="ar-safety-card"><Bot size={34}/><h2>PRACTICE MODE · ซ้อมยิงโดรน</h2><ul><li>เปิดกล้องหลัง แล้วจะมี<b>โดรนเสมือน</b>บินเข้ามาในภาพ</li><li>หันมือถือให้<b>วงกลางจอ</b>ตรงโดรน แล้วกดปุ่ม <b>FIRE</b> ด้านขวา (ไม่ต้องแตะที่ตัวโดรน)</li><li>โดรนยิงกลับได้ — เลือดจะลดและมีเลือดแดงที่ขอบจอ · ปิด “โดรนยิงกลับ” ได้ในเกม</li><li>ภาพกล้องแสดงในเครื่องเท่านั้น ไม่อัปโหลด · มองทางจริงเสมอ ห้ามเล่นขณะเดิน/ใกล้ถนน</li></ul><button className="primary" onClick={()=>{unlockAudio();enterLandscape();rememberAck();setAck(true);}}><Camera size={18}/> เริ่มซ้อม · เปิดกล้อง</button><button className="secondary" onClick={onClose}>ย้อนกลับ</button></div></div>;
+ if(!ack)return <div className="ar-screen ar-safety" role="dialog" aria-modal="true" aria-label="โหมดซ้อม"><div className="ar-safety-card"><Bot size={34}/><h2>PRACTICE MODE · ซ้อมยิงโดรน</h2><ul><li>เปิดกล้องหลัง แล้วจะมี<b>โดรนเสมือน</b>บินอยู่รอบตัวคุณ — <b>หันตัว/หมุนมือถือเพื่อหาโดรน</b> (ต้องอนุญาตเซ็นเซอร์การเคลื่อนไหว)</li><li>หันมือถือให้<b>วงกลางจอ</b>ตรงโดรน แล้วกดปุ่ม <b>FIRE</b> ด้านขวา (ไม่ต้องแตะที่ตัวโดรน)</li><li>โดรนยิงกลับได้ — เลือดจะลดและมีเลือดแดงที่ขอบจอ · ปิด “โดรนยิงกลับ” ได้ในเกม</li><li>ภาพกล้องแสดงในเครื่องเท่านั้น ไม่อัปโหลด · มองทางจริงเสมอ ห้ามเล่นขณะเดิน/ใกล้ถนน</li></ul><button className="primary" onClick={async()=>{unlockAudio();enterLandscape();rememberAck();await requestSensors();setAck(true);}}><Camera size={18}/> เริ่มซ้อม · เปิดกล้อง</button><button className="secondary" onClick={onClose}>ย้อนกลับ</button></div></div>;
 
  const now=Date.now(),active=G.phase==='active',over=G.phase==='over';
  const hurt=Math.max(0,Math.min(1,1-G.hp/PRACTICE.hp));
@@ -104,10 +113,11 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
  return <div className={'ar-screen ar-practice'+(flash?' is-hit':'')} ref={wrap} style={{'--hurt':hurt}}>
   <video ref={cam.video} className="ar-video" muted autoPlay playsInline aria-label="ภาพสดจากกล้อง" style={{visibility:cam.ready?'visible':'hidden'}}/>
   <div className="ar-vignette" aria-hidden="true"/><div className="ar-blood" aria-hidden="true"/><div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
-  {G.drones.map(d=><div key={d.id} className={'pr-drone'+(d.dead?' dead':'')+(d.aim&&shootBack?' aiming':'')+(under?.drone===d?' locked':'')+(now-d.hitAt<140?' hit':'')} style={{left:`${d.x*100}%`,top:`${d.y*100}%`,width:`${d.size*100}vh`,height:`${d.size*100}vh`}}>
+  {G.drones.filter(d=>d.vis!==false).map(d=>{const gm=droneGeo(d,wrap.current?.clientWidth||0,wrap.current?.clientHeight||0);return <div key={d.id} className={'pr-drone'+(d.dead?' dead':'')+(d.aim&&shootBack?' aiming':'')+(under?.drone===d?' locked':'')+(now-d.hitAt<140?' hit':'')} style={{left:gm.x,top:gm.y,width:gm.r*2,height:gm.r*2}}>
    <svg viewBox="0 0 100 100" aria-hidden="true"><circle className="pr-ring" cx="50" cy="50" r="46"/><path className="pr-arms" d="M14 38 32 46M86 38 68 46M14 62 32 54M86 62 68 54"/><circle className="pr-rotor" cx="12" cy="36" r="8"/><circle className="pr-rotor" cx="88" cy="36" r="8"/><circle className="pr-rotor" cx="12" cy="64" r="8"/><circle className="pr-rotor" cx="88" cy="64" r="8"/><rect className="pr-body" x="30" y="36" width="40" height="28" rx="10"/><circle className="pr-core" cx="50" cy="50" r="9"/></svg>
    {!d.dead&&<span className="ar-tag"><b>DRONE-{String(d.id).padStart(2,'0')}</b><i><u style={{width:`${Math.max(0,d.hp/PRACTICE.droneHp*100)}%`}}/></i></span>}
-  </div>)}
+  </div>;})}
+  {G.hint&&active&&<div className={'pr-hint '+G.hint} aria-live="polite">{G.hint==='left'?'◀ โดรนอยู่ทางซ้าย':'โดรนอยู่ทางขวา ▶'}</div>}
   <div className={'ar-cross'+(under?' locked':'')} aria-hidden="true"><i/><b/></div>
   {mark&&<div key={mark.k} className="ar-hitmark" aria-live="polite">{mark.text} +{mark.pts}</div>}
   {note&&<div className="ar-note" role="status">{note}</div>}
@@ -119,7 +129,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
    <div className="ar-mid"><em className="ar-logo">FaceShooter</em><small className="pr-badge">PRACTICE MODE · โหมดกำลังซ้อม</small><strong>{clock(left)}</strong></div>
    <div className="ar-side foe"><div className="ar-who"><b>DRONES</b><span>DOWN {G.kills} · SCORE {G.score}</span><Bar value={G.drones.filter(d=>!d.dead).length} max={PRACTICE.maxDrones} enemy/></div><span className="ar-avatar foe"><Bot size={22}/></span></div>
   </header>
-  <div className="ar-banner"><Radar size={16}/> {active?(G.drones.some(d=>!d.dead)?'เล็งวงกลางที่โดรน แล้วกด FIRE':'กำลังเรียกโดรน…'):'PRACTICE MODE · ซ้อมยิงโดรน'}</div>
+  <div className="ar-banner"><Radar size={16}/> {active?(G.drones.some(d=>!d.dead)?'เล็งวงกลางที่โดรน แล้วกด FIRE':'กำลังเรียกโดรน…'):'PRACTICE MODE · ซ้อมยิงโดรน'}{active&&!G.world&&<small> · ไม่พบเซ็นเซอร์ โดรนลอยบนจอ</small>}</div>
 
   <footer className="ar-bottom">
    <div className="ar-slots" role="toolbar" aria-label="อาวุธ">

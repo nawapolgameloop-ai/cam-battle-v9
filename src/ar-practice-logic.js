@@ -19,12 +19,26 @@ export function stepDrone(d,dt,now){
  if(d.y<.28){d.y=.28;d.vy=Math.abs(d.vy);}if(d.y>.68){d.y=.68;d.vy=-Math.abs(d.vy);}
 }
 // Returns {drone,zone:'core'|'body'} for the drone under the crosshair (nearest centre wins), or null.
+// Pixel geometry of a drone: world-anchored drones carry px/py/pr (set each frame from the phone's orientation);
+// screen-space drones use fractions of the screen.
+export const droneGeo=(d,W,H)=>Number.isFinite(d.px)?{x:d.px,y:d.py,r:d.pr,vis:d.vis!==false}:{x:d.x*W,y:d.y*H,r:d.size*H/2,vis:true};
+// World-anchored drone: az/el in radians (relative yaw chosen at round start), angular diameter `ang` in degrees.
+export function spawnWorldDrone(id,now,az0,rand=rnd){
+ const sgn=rand(0,1)<.5?-1:1;
+ return {id,world:true,az:az0+rand(-.8,.8),el:rand(.0,.36),el0:0,waz:sgn*rand(.05,.14),ang:rand(8,12),hp:PRACTICE.droneHp,dead:false,diedAt:0,hitAt:0,aim:false,fireAt:now+1200+rand(0,PRACTICE.droneFireGapMs),px:NaN,py:NaN,pr:NaN,vis:false};
+}
+export function stepWorldDrone(d,dt,now){
+ if(d.dead)return;
+ if(!d.el0)d.el0=d.el;
+ d.az+=d.waz*dt;d.el=d.el0+Math.sin(now/700+d.id*1.3)*.035;
+}
 export function droneUnderCrosshair(drones,W,H){
  if(!(W>0&&H>0))return null;
  const cx=W/2,cy=H/2;let best=null;
  for(const d of drones){
   if(d.dead)continue;
-  const r=d.size*H/2,dist=Math.hypot(d.x*W-cx,d.y*H-cy);
+  const g=droneGeo(d,W,H);if(!g.vis)continue;
+  const r=g.r,dist=Math.hypot(g.x-cx,g.y-cy);
   if(dist>r*.92+PRACTICE.crossSlackPx)continue;
   if(!best||dist<best.dist)best={drone:d,dist,r};
  }

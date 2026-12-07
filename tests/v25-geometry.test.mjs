@@ -14,3 +14,9 @@ test('mapping respects cover crop offset',()=>{
  assert.ok(Math.abs(s.x-300)<1e-6);
 });
 test('no boxes or bad sizes never lock',()=>{assert.equal(aimAt([],1280,720,800,600).locked,false);assert.equal(aimAt([{x:0,y:0,w:9,h:9}],0,0,800,600).locked,false);});
+test('V27 cover: a person only partly visible behind a wall cannot be locked',()=>{
+ const standing={x:600,y:200,w:100,h:300,score:.9},behindWall={x:600,y:300,w:110,h:100,score:.9},weak={x:600,y:200,w:100,h:300,score:.4};
+ assert.equal(aimAt([standing],1280,720,1280,720,{cx:650,cy:350}).locked,true);
+ const c=aimAt([behindWall],1280,720,1280,720,{cx:655,cy:350});assert.equal(c.locked,false);assert.equal(c.cover,true);
+ assert.equal(aimAt([weak],1280,720,1280,720,{cx:650,cy:350}).locked,false);
+});

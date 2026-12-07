@@ -1,5 +1,5 @@
 import {Readable} from 'node:stream';
-const paths=new Set(['team-command','team-state','team-stats','cosmetic','quick-join','quick-cancel','state','presence','friend-request','friend-respond','friend-remove','location','location-off','training','invite','respond','action','exit','room-create','room-join','room-cancel']);
+const paths=new Set(['team-command','team-state','team-stats','cosmetic','quick-join','quick-cancel','state','presence','friend-request','friend-respond','friend-remove','location','location-off','training','invite','respond','action','exit','room-create','room-join','room-cancel','room-invite','room-invite-respond','room-invite-cancel']);
 export function attachRealtime(server,{WebSocketServer,session,connect,disconnect,handler,refresh,originAllowed}){
  const histories=new Map();
  const wss=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false,handleProtocols:protocols=>protocols.has('cb-v1')?'cb-v1':false});
