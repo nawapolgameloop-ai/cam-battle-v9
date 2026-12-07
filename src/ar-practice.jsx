@@ -5,6 +5,8 @@ import {useTeamCamera} from './team-camera.jsx';
 import {enterLandscape,leaveFullscreen} from './landscape.jsx';
 import {PRACTICE,spawnDrone,stepDrone,spawnWorldDrone,stepWorldDrone,droneGeo,droneUnderCrosshair,applyPlayerDamage} from './ar-practice-logic.js';
 import {rotationMatrix,forward,azimuthOf,wrapPi,projectWorld,screenAngle,needsSensorPermission,requestSensors} from './ar-orient.js';
+import {FpsViewmodel} from './fps-viewmodel.jsx';
+import {CATALOG} from '../server/catalog.mjs';
 import './ar-duel.css';
 import './ar-practice.css';
 
@@ -26,7 +28,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
  const wrap=useRef(null),hold=useRef(null);
  const [weapon,setWeapon]=useState('m4'),[shootBack,setShootBack]=useState(true);
  const [ui,setUi]=useState(0);               // bump to re-render from the game loop
- const [flash,setFlash]=useState(false),[kick,setKick]=useState(0),[mark,setMark]=useState(null),[note,setNote]=useState('');
+ const [flash,setFlash]=useState(false),[kick,setKick]=useState(0),[gun3d,setGun3d]=useState(false),[mark,setMark]=useState(null),[note,setNote]=useState('');
  // Mutable game state lives in a ref so the loop and the FIRE handler always see the latest values.
  const g=useRef(null);
  const fresh=()=>({phase:'ready',startAt:0,endAt:0,hp:PRACTICE.hp,armor:PRACTICE.armor,ammo:PRACTICE.mag,reserve:PRACTICE.reserve,reloadUntil:0,nextFire:0,
@@ -122,7 +124,8 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
   {mark&&<div key={mark.k} className="ar-hitmark" aria-live="polite">{mark.text} +{mark.pts}</div>}
   {note&&<div className="ar-note" role="status">{note}</div>}
 
-  <div className={'ar-gun '+(weapon==='ak'?'is-ak':'is-m4')+(reloading?' reloading':'')} aria-hidden="true"><div key={kick} className={'ar-gun-in'+(kick?' kick':'')}><img src={gunSrc(weapon)} alt="" draggable="false"/>{kick>0&&<i key={'f'+kick} className="ar-muzzle"/>}</div></div>
+  <FpsViewmodel weapon={weapon} shot={kick} reloadUntil={G.reloadUntil} now={Date.now()} empty={G.ammo===0} skin={CATALOG.find(c=>c.id===me?.cosmetics?.loadouts?.[weapon]?.skin&&c.id!=='classic')?.color} paused={!!settingsOpen} gapMs={weapon==='ak'?PRACTICE.fireGapMs.ak:PRACTICE.fireGapMs.m4} onReady={setGun3d}/>
+  {!gun3d&&<div className={'ar-gun '+(weapon==='ak'?'is-ak':'is-m4')+(reloading?' reloading':'')} aria-hidden="true"><div key={kick} className={'ar-gun-in'+(kick?' kick':'')}><img src={gunSrc(weapon)} alt="" draggable="false"/>{kick>0&&<i key={'f'+kick} className="ar-muzzle"/>}</div></div>}
 
   <header className="ar-top">
    <div className="ar-side you"><span className="ar-avatar"><User size={22}/></span><div className="ar-who"><b>{me?.name||'You'}</b><span>HP {G.hp}/100</span><Bar value={G.hp}/></div></div>

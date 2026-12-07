@@ -1,7 +1,7 @@
 // Pure game rules for PRACTICE MODE (virtual drones). No camera analysis here: drones are graphics placed in
 // screen space; "hit" means the drone is under the centre crosshair when the player presses FIRE.
 export const PRACTICE={
- hp:100,armor:50,mag:30,reserve:120,reloadMs:1400,switchMs:600,fireGapMs:{ak:200,m4:150},
+ hp:100,armor:50,mag:30,reserve:120,reloadMs:2400,switchMs:600,fireGapMs:{ak:200,m4:150},
  roundMs:120000,maxDrones:3,spawnGapMs:1800,droneHp:100,body:34,core:60,killScore:50,coreBonus:20,
  droneDamage:5,droneFireGapMs:3000,telegraphMs:600,
  crossSlackPx:12,coreFrac:.32

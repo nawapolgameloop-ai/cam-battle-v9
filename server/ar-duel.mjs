@@ -4,7 +4,7 @@
 // round state, and rejects claims that are impossible (opponent not live, out of GPS range, wrong round, too fast, empty mag).
 import {distanceM} from './proximity.mjs';
 export const AR={
- hp:100,armor:50,mag:30,reserve:120,reloadMs:1400,fireGapMs:340,
+ hp:100,armor:50,mag:30,reserve:120,reloadMs:2400,fireGapMs:340,
  body:10,head:20,minConf:.45,
  medkits:2,heal:30,healGapMs:1500,        // medkit: instant +heal HP (max 100), cooldown between uses
  grenades:1,grenade:35,grenadeGapMs:1200, // grenade: needs a locked target, flat damage, no head/body zone

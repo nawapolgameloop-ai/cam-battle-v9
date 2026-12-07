@@ -111,3 +111,65 @@ body:has(.ar-screen) .toast{z-index:1300}
 .ar-frame u{position:absolute;top:34%;width:12px;height:30%;text-decoration:none;opacity:.7;background:repeating-linear-gradient(to bottom,var(--c) 0 2px,transparent 2px 8px)}
 .ar-frame u.rl{left:calc(env(safe-area-inset-left) + 14px)}.ar-frame u.rr{right:calc(env(safe-area-inset-right) + 14px)}
 @media(max-height:420px){.ar-frame u{display:none}}
+
+/* 3D first-person arms + weapon (transparent canvas over the live camera) */
+.ar-fps{position:absolute;inset:0;z-index:6;pointer-events:none}
+.ar-fps-canvas{display:block;width:100%;height:100%;pointer-events:none}
+
+/* ===== V31: HUD layout of the new concept art (no walking joystick — players walk for real). Landscape only. ===== */
+.ar-screen{--rad:clamp(66px,24vh,108px);--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right));--st:max(4px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom))}
+.ar-row1{position:absolute;z-index:8;left:var(--sl);right:var(--sr);top:var(--st);height:28px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;pointer-events:none}
+.ar-chips-l,.ar-chips-r{display:flex;gap:6px;align-items:center}.ar-chips-r{justify-self:end;pointer-events:auto}
+.ar-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 12px;font-size:11px;font-weight:800;letter-spacing:.03em;color:#bff8ff;background:#041a24d0;border:1px solid #3ff3ff88;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);white-space:nowrap}
+.ar-chip svg{color:var(--c)}.ar-chip.bad{color:#ffb56b;border-color:#ffb56b88}.ar-chip u{width:1px;height:12px;background:#3ff3ff99;display:inline-block}
+.ar-bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px}.ar-bars i{width:3px;background:#ffffff33;border-radius:1px}.ar-bars i:nth-child(1){height:4px}.ar-bars i:nth-child(2){height:7px}.ar-bars i:nth-child(3){height:10px}.ar-bars i:nth-child(4){height:12px}
+.ar-bars[data-n="1"] i:nth-child(-n+1),.ar-bars[data-n="2"] i:nth-child(-n+2),.ar-bars[data-n="3"] i:nth-child(-n+3),.ar-bars[data-n="4"] i{background:#4dff8a}
+.ar-row1 .ar-logo{font-size:21px;font-weight:950;letter-spacing:.03em;color:#fff;text-shadow:0 0 10px #3ff3ff,0 2px 6px #000}
+.ar-gear{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#041a24dd;border:1px solid #3ff3ff99;color:#fff;box-shadow:0 0 10px #3ff3ff44}.ar-gear:disabled{opacity:.4}
+.ar-top{top:calc(var(--st) + 34px);left:calc(var(--sl) + var(--rad) + 16px)}
+.ar-banner,.ar-banner.warn{top:calc(var(--st) + 34px + 70px)}
+.ar-mid{min-width:116px}.ar-mid strong{font-size:28px}
+.ar-frame i.tl,.ar-frame i.tr{top:calc(var(--st) + 36px)}
+/* radar */
+.ar-radar-wrap{position:absolute;z-index:7;left:var(--sl);top:calc(var(--st) + 34px);width:var(--rad);display:grid;justify-items:center;gap:1px;pointer-events:none}
+.ar-radar-wrap small{font-size:10px;font-weight:900;color:#bff8ff;text-shadow:0 1px 3px #000;letter-spacing:.04em}
+.ar-radar{position:relative;width:var(--rad);height:var(--rad);border-radius:50%;overflow:hidden;border:2px solid #3ff3ffcc;box-shadow:0 0 14px #3ff3ff66,inset 0 0 16px #3ff3ff33}
+.ar-radar svg{position:absolute;inset:0;width:100%;height:100%}.rd-bg{fill:#031c26d8}.rd-ring{fill:none;stroke:#3ff3ff55;stroke-width:.8}
+.rd-letters text{fill:#e9fdff;font-size:10px;font-weight:900;text-anchor:middle}.rd-me{fill:var(--c);stroke:#fff;stroke-width:.6}
+.rd-blip{fill:#ff4d5e;stroke:#fff;stroke-width:1;animation:rd-ping 1s ease-out infinite}
+@keyframes rd-ping{0%,100%{opacity:1}50%{opacity:.45}}
+.rd-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#3ff3ff00 0 70%,#3ff3ff44 100%);animation:rd-spin 3.2s linear infinite}
+@keyframes rd-spin{to{transform:rotate(360deg)}}
+/* mission */
+.ar-mission{position:absolute;z-index:7;left:var(--sl);top:calc(var(--st) + 34px + var(--rad) + 22px);width:min(172px,26vw);padding:5px 8px 6px;display:grid;gap:3px;background:#031a24cc;border:1px solid #3ff3ff77;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);pointer-events:none}
+.ar-mission b{display:flex;align-items:center;gap:5px;font-size:12px;color:#e9fdff}.ar-mission b svg{color:var(--c)}
+.ar-mission div{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#cfe9ee}
+.ar-mission i{flex:none;width:13px;height:13px;border:1px solid #9fe9f0aa;border-radius:2px;display:grid;place-items:center;font-size:11px;font-style:normal;font-weight:900;color:#06222c}
+.ar-mission div.done i{background:var(--c);border-color:var(--c)}.ar-mission div.done span{color:#fff}
+/* right rail buttons */
+.ar-rail{position:absolute;z-index:9;right:calc(var(--sr) + 6px);top:calc(var(--st) + 112px);display:grid;gap:8px;pointer-events:auto}
+.ar-rbtn{position:relative;width:clamp(38px,12vh,50px);height:clamp(38px,12vh,50px);display:grid;place-items:center;border-radius:50%;background:#041a24dd;border:2px solid #3ff3ffaa;color:#fff;box-shadow:0 0 12px #3ff3ff44,inset 0 0 10px #3ff3ff22}
+.ar-rbtn b{position:absolute;right:-2px;bottom:-2px;min-width:16px;height:16px;border-radius:8px;background:#06222c;border:1px solid #3ff3ff;font-size:10px;line-height:14px;text-align:center}
+.ar-rbtn:disabled{opacity:.4}.ar-rbtn:active:not(:disabled){transform:scale(.93)}.ar-rbtn.ready{border-color:#ffd35c;color:#ffd35c}
+/* red fire ring */
+.ar-fire{right:calc(var(--sr) + 10px);bottom:var(--sb);width:clamp(84px,27vh,116px);height:clamp(84px,27vh,116px);border:3px solid var(--r);background:radial-gradient(circle,#7d1626cc,#2a0710ee 72%);box-shadow:0 0 0 5px #ff4d5e22,0 0 26px #ff4d5eaa,inset 0 0 20px #ff4d5e55}
+.ar-fire::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px dashed #ff9aa6aa;pointer-events:none}
+.ar-fire:active:not(:disabled){background:radial-gradient(circle,#b01c34dd,#3a0a14ee 72%)}
+.ar-status{left:var(--sl);top:auto;bottom:var(--sb)}
+/* locked target: red chevron above the tag */
+.ar-chev{position:absolute;left:50%;top:-62px;width:min(120px,100%);min-width:84px;transform:translateX(-50%);fill:#ff4d5ecc;filter:drop-shadow(0 0 6px #ff4d5e)}
+.ar-slot.wpn.on::after{content:"✓";position:absolute;right:4px;top:0;font-size:11px;font-weight:900;color:var(--c)}
+.ar-vit.hp{grid-template-columns:auto auto auto 1fr}.ar-vit.hp svg{color:#fff}
+.ar-bottom{max-width:calc(100vw - 2*(var(--sr) + 140px))}
+/* landscape only: portrait shows a blocking gate */
+.ar-rotate{position:absolute;inset:0;z-index:2000;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#05121af5;color:#fff}
+.ar-rotate svg{color:var(--c)}.ar-rotate h2{margin:0;font-size:22px}.ar-rotate p{margin:0;color:#bfeaf0}.ar-rotate small{color:#8fb3ba;max-width:300px}
+@media(max-height:430px){
+ .ar-banner,.ar-banner.warn{top:calc(var(--st) + 34px + 64px)}.ar-mid strong{font-size:23px}.ar-top{top:calc(var(--st) + 32px)}
+ .ar-rail{top:calc(var(--st) + 100px);gap:6px}.ar-row1 .ar-logo{font-size:18px}.ar-mission{font-size:10px}
+}
+@media(max-width:700px){.ar-mission{display:none}.ar-chip.room{display:none}}
+@media(prefers-reduced-motion:reduce){.rd-sweep,.rd-blip{animation:none}}
+.ar-status{left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 16px)}
+.ar-rotate{background:#05121a}
+@media(max-height:430px){.ar-side{max-width:250px}.ar-banner,.ar-banner.warn{font-size:11px;padding:4px 14px}}
