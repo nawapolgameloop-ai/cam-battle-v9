@@ -5,7 +5,7 @@
 import {distanceM} from './proximity.mjs';
 export const AR={
  hp:100,armor:50,mag:30,reserve:120,reloadMs:2400,fireGapMs:340,
- body:10,head:20,minConf:.45,
+ body:10,head:20,minConf:.3,
  medkits:2,heal:30,healGapMs:1500,        // medkit: instant +heal HP (max 100), cooldown between uses
  grenades:1,grenade:35,grenadeGapMs:1200, // grenade: needs a locked target, flat damage, no head/body zone
  switchMs:600,                            // weapon swap lockout
@@ -37,9 +37,10 @@ function lockOn(r,p,b,t,position){
  if(!q||q.team===p.team||!q.ar||q.ar.hp<=0)return {miss:'bad-target'};
  if(!(Number(b.conf)>=AR.minConf))return {miss:'no-lock'};
  if(t-q.ar.liveAt>=AR.liveMs)return {miss:'opponent-camera-off'};
+ // V32: the shooter's camera lock is the proof of a hit. GPS only vetoes a shot when BOTH fixes are fresh and clearly too far apart;
+ // a stale/missing fix (indoors, under a roof) no longer turns real hits into misses.
  const pa=position(p.id),pb=position(q.id),d=distanceM(pa,pb,t);
- if(d===null)return {miss:'gps'};
- if(d-pa.accuracy-pb.accuracy>AR.maxRangeM)return {miss:'range'};
+ if(d!==null&&d-pa.accuracy-pb.accuracy>AR.maxRangeM)return {miss:'range'};
  return {q};
 }
 function guard(r,p,b){

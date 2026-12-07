@@ -5,6 +5,7 @@ import {sound,unlockAudio} from './audio.js';
 import {useTeamCamera} from './team-camera.jsx';
 import {createPersonDetector} from './ar-detector.js';
 import {aimAt,NO_AIM} from './ar-geometry.js';
+import {createTracker} from './ar-track.js';
 import {enterLandscape,leaveFullscreen} from './landscape.jsx';
 import {useOrientation} from './settings';
 import {missions,cameraBearing,radarRadius,pingBars} from './ar-hud-logic.js';
@@ -32,7 +33,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const [ack,setAck]=useState(seenAck);
  const portrait=useOrientation()==='portrait',fps=useFps(ack&&!portrait),heading=useHeading(ack);
  const cam=useTeamCamera({prefs,allowed:ack});
- const wrap=useRef(null),seq=useRef(0),hold=useRef(null),aimRef=useRef(NO_AIM);
+ const wrap=useRef(null),seq=useRef(0),hold=useRef(null),aimRef=useRef(NO_AIM),scanNow=useRef(null);
  const [aim,setAim]=useState(NO_AIM),[det,setDet]=useState('idle'),[sel,setSel]=useState(null),[mark,setMark]=useState(null),[note,setNote]=useState(''),[flash,setFlash]=useState(false),[kick,setKick]=useState(0),[gun3d,setGun3d]=useState(false);
  const mine=me.ar||{hp:100,ammo:0,mag:30,reloadUntil:0},alive=mine.hp>0,active=r.status==='active',fighting=['countdown','active'].includes(r.status);
  const enemies=r.players.filter(p=>p.team!==me.team),live=enemies.filter(p=>p.ar?.hp>0);
@@ -48,16 +49,25 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
 
  // On-device person detection (no frames are uploaded).
  useEffect(()=>{
-  if(!cam.ready)return;let live=true,detector,timer,lockedAt=0;setDet('loading');
-  const loop=()=>{if(!live)return;const v=cam.video.current,el=wrap.current;
-   if(detector&&v&&el&&!document.hidden&&runDetect.current){try{
-    let a=aimAt(detector.detect(v),v.videoWidth,v.videoHeight,el.clientWidth,el.clientHeight);const t=performance.now();
-    if(a.locked)lockedAt=t;else if(aimRef.current.locked&&t-lockedAt<220)a={...aimRef.current,boxes:a.boxes};
-    aimRef.current=a;setAim(a);}catch{}}
-   timer=setTimeout(loop,100);};
+  if(!cam.ready)return;let live=true,detector,timer,lastAt=0,lastSig='';setDet('loading');
+  const tracker=createTracker();
+  // One detection pass: detect people in the newest camera frame -> smooth/track -> work out what the crosshair is on.
+  const scan=()=>{const v=cam.video.current,el=wrap.current;if(!detector||!v||!el||document.hidden)return aimRef.current;
+   try{const t=performance.now(),boxes=tracker.update(detector.detect(v),t);lastAt=t;
+    const a=aimAt(boxes,v.videoWidth,v.videoHeight,el.clientWidth,el.clientHeight);aimRef.current=a;
+    // re-render only when something visible changed (keeps the UI smooth on weak phones)
+    const sig=a.boxes.map(b=>`${Math.round(b.x/3)},${Math.round(b.y/3)},${Math.round(b.w/3)},${Math.round(b.h/3)}`).join('|')+(a.locked?`L${a.zone}`:'');
+    if(sig!==lastSig){lastSig=sig;setAim(a);}
+    return a;}catch{return aimRef.current;}};
+  scanNow.current=()=>{if(!runDetect.current)return aimRef.current;return performance.now()-lastAt>70?scan():aimRef.current;};
+  // Real-time loop: as fast as the phone can run the detector (~25-30 Hz), waiting for a fresh video frame when the browser supports it.
+  const loop=()=>{if(!live)return;const v=cam.video.current;
+   if(runDetect.current)scan();else if(lastSig){lastSig='';tracker.reset();aimRef.current=NO_AIM;setAim(NO_AIM);}
+   const next=()=>{timer=setTimeout(loop,Math.max(0,28-(performance.now()-lastAt)));};
+   if(v?.requestVideoFrameCallback&&!document.hidden){let done=false;const k=()=>{if(done)return;done=true;next();};v.requestVideoFrameCallback(k);timer=setTimeout(k,90);}else next();};
   createPersonDetector().then(d=>{if(!live){d.close();return;}detector=d;setDet('ready');}).catch(()=>{if(live)setDet('error');});
   loop();
-  return()=>{live=false;clearTimeout(timer);detector?.close();aimRef.current=NO_AIM;setAim(NO_AIM);};
+  return()=>{live=false;clearTimeout(timer);scanNow.current=null;detector?.close();aimRef.current=NO_AIM;setAim(NO_AIM);};
  },[cam.ready]);
 
  // Tell the server our camera is live (so opponents' shots at us count). Only a tiny JSON heartbeat, no video.
@@ -75,7 +85,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
 
  const send=useCallback((reload=false)=>{
   const c=ctx.current;if(!c.canFire)return;if(!reload&&c.reloading)return;
-  const a=aimRef.current,body={op:'ar-fire',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current};
+  const a=reload?aimRef.current:(scanNow.current?.()||aimRef.current),body={op:'ar-fire',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current};
   if(reload)body.reload=true;else{if(c.ammo>0)setKick(k=>k+1);sound(c.weapon==='m4'?'m4':'ak');if(a.locked&&c.target)Object.assign(body,{target:c.target.id,zone:a.zone,conf:a.conf});}
   api('team-command',body).then(res=>{const x=res?.ar;if(!x||reload)return;
    if(x.hit){sound('hit');setMark({k:seq.current,dmg:x.damage,head:x.zone==='head',kill:x.killed});}
@@ -85,7 +95,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  },[]);
  const useItem=useCallback((item,extra={})=>{
   const c=ctx.current;if(!c.canFire)return;unlockAudio();
-  const a=aimRef.current,body={op:'ar-use',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current,item,...extra};
+  const a=(item==='grenade'&&scanNow.current?.())||aimRef.current,body={op:'ar-use',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current,item,...extra};
   if(item==='grenade'){if(!(a.locked&&c.target)){setNote('เล็งวงกลางให้ตรงตัวคู่ต่อสู้ก่อนขว้างระเบิด');return;}Object.assign(body,{target:c.target.id,conf:a.conf});}
   api('team-command',body).then(res=>{const x=res?.ar;if(!x)return;
    if(x.item==='grenade'){sound('m4');if(x.hit){sound('hit');setMark({k:seq.current,dmg:x.damage,grenade:true,kill:x.killed});}else if(REASON[x.reason])setNote(REASON[x.reason]);}
@@ -101,7 +111,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const near=nearOf(target?.id),latest=r.rounds.at(-1);
  const banner=!target?'':!target.ar?.live?`กล้องของ ${target.name} ยังไม่พร้อม`:near==null?`กำลังหาตำแหน่ง ${target.name}…`:`Opponent Nearby (≈ ${near} m)`;
  const timer=active?r.endAt-now:r.status==='countdown'?r.startAt-now:r.nextAt-now;
- const detText=det==='ready'?'TARGET AI · ON-DEVICE':det==='loading'?'กำลังโหลดตัวตรวจจับคน…':det==='error'?'โหลดตัวตรวจจับไม่สำเร็จ · ต้องมีอินเทอร์เน็ต':'';
+ const detText=det==='ready'?(aim.locked?(aim.partial?'● TARGET LOCKED · โผล่ออกมา':'● TARGET LOCKED'):aim.boxes.length?'● พบผู้เล่น · เล็งเข้าหา':'○ SCANNING…'):det==='loading'?'กำลังโหลดตัวตรวจจับคน…':det==='error'?'โหลดตัวตรวจจับไม่สำเร็จ · ต้องมีอินเทอร์เน็ต':'';
 
  const rotateGate=portrait&&<div className="ar-rotate" role="alertdialog" aria-modal="true" aria-label="หมุนเป็นแนวนอน"><RotateCw size={58}/><h2>หมุนมือถือเป็นแนวนอน</h2><p>FaceShooter เล่นได้เฉพาะแนวนอนเท่านั้น</p><button className="primary" onClick={enterLandscape}><Maximize size={18}/> เปิดเต็มจอ / ล็อกแนวนอน</button><small>ถ้าหมุนไม่ได้ ให้ปลดล็อกการหมุนหน้าจอของเครื่องก่อน</small></div>;
  if(!ack)return <div className="ar-screen ar-safety" ref={wrap} role="dialog" aria-modal="true" aria-label="ความปลอดภัยก่อนเล่น"><div className="ar-safety-card"><ShieldAlert size={34}/><h2>AR DUEL · อ่านก่อนเล่น</h2><ul><li>เล่นเฉพาะกับ<b>ผู้เล่นที่อยู่ในห้องและยินยอม</b>เท่านั้น ห้ามเล็งหรือถ่ายคนที่ไม่ได้เล่น</li><li>ปืนและการยิงเป็นกราฟิกบนหน้าจอเท่านั้น · ภาพกล้องประมวลผลในเครื่อง <b>ไม่ถูกอัปโหลด</b></li><li>มองทางจริงเสมอ ห้ามเล่นขณะเดินข้ามถนน ขับรถ หรือในที่คับคั่ง/ที่ห้ามถ่ายภาพ</li><li>ในที่สาธารณะ ให้แจ้งคนรอบข้างหรือเจ้าของสถานที่ว่ากำลังเล่นเกมผ่านกล้อง</li></ul><button className="primary" onClick={()=>{unlockAudio();enterLandscape();rememberAck();setAck(true);}}><Camera size={18}/> เข้าใจแล้ว · เปิดกล้อง</button><button className="secondary" onClick={onLeave}>ออกจากห้อง</button></div>{rotateGate}</div>;
@@ -113,8 +123,8 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const hurt=Math.max(0,Math.min(1,1-(hp+armor*.4)/(100+MAX_ARMOR*.4)));
  return <div className={'ar-screen'+(flash?' is-hit':'')+(hp<=30&&alive?' low':'')} ref={wrap} style={{'--hurt':hurt}}>
   <video ref={cam.video} className="ar-video" muted autoPlay playsInline aria-label="ภาพสดจากกล้อง" style={{visibility:cam.ready?'visible':'hidden'}}/>
-  <div className="ar-vignette" aria-hidden="true"/><div className="ar-frame" aria-hidden="true"><i className="tl"/><i className="tr"/><i className="bl"/><i className="br"/><u className="rl"/><u className="rr"/></div><div className="ar-blood" aria-hidden="true"/><div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
-  {aim.boxes.map((b,i)=>{const locked=aim.locked&&aim.box===b;return <div key={i} className={'ar-box'+(locked?' locked':'')+(b.cover?' cover':'')} style={{left:b.x,top:b.y,width:b.w,height:b.h}}>{b.cover&&<span className="ar-cover">COVER · หลบอยู่</span>}{locked&&<svg className="ar-chev" viewBox="0 0 120 26" aria-hidden="true"><path d="M4 24Q60 -8 116 24Q60 6 4 24Z"/></svg>}{locked&&<span className="ar-tag"><b>{target?.name||'TARGET'}</b><em>{aim.zone==='head'?'HEAD':'BODY'}</em><i><u style={{width:`${Math.max(0,Math.min(100,foeHp))}%`}}/></i></span>}</div>;})}
+  <div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
+  {aim.boxes.map(b=>{const locked=aim.locked&&aim.box&&aim.box.id===b.id,name=enemies.length===1?enemies[0].name:'PLAYER';return <div key={b.id} className={'ar-box'+(locked?' locked':'')+(b.lost?' lost':'')} style={{transform:`translate(${b.x}px,${b.y}px)`,width:b.w,height:b.h}}><i className="c tl"/><i className="c tr"/><i className="c bl"/><i className="c br"/>{locked?<>{!b.lost&&<svg className="ar-chev" viewBox="0 0 120 26" aria-hidden="true"><path d="M4 24Q60 -8 116 24Q60 6 4 24Z"/></svg>}<span className="ar-tag"><b>{target?.name||name}</b><em>{aim.zone==='head'?'HEAD':'BODY'}</em><i><u style={{width:`${Math.max(0,Math.min(100,foeHp))}%`}}/></i></span></>:<span className="ar-pl">{name}</span>}</div>;})}
   <div className={'ar-cross'+(aim.locked?' locked':'')} aria-hidden="true"><i/><b/></div>
   {mark&&<div key={mark.k} className={'ar-hitmark'+(mark.head?' head':'')} aria-live="polite">{mark.kill?'ELIMINATED':mark.grenade?'GRENADE':mark.head?'HEADSHOT':'HIT'} −{mark.dmg}</div>}
   {note&&<div className="ar-note" role="status">{note}</div>}

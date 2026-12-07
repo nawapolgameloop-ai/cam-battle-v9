@@ -57,11 +57,11 @@ test('AR DUEL: shots are rejected when they cannot be real',()=>{
  assert.equal(d.e.snapshot('p1').players.find(p=>p.id==='p1').ar.armor,AR.armor-10);
 });
 
-test('AR DUEL: out of GPS range or stale GPS is rejected',()=>{
+test('AR DUEL: out of GPS range is rejected; stale GPS no longer blocks a real camera lock (V32)',()=>{
  const far=duel({dist:500});far.ping('p1');
  assert.equal(far.fire('p0').reason,'range');
  const d=duel();d.ping('p1');d.pos.p1=null;
- assert.equal(d.fire('p0').reason,'gps');
+ assert.equal(d.fire('p0').hit,true);
 });
 
 test('AR DUEL: stale round/match key and replayed sequence numbers throw',()=>{

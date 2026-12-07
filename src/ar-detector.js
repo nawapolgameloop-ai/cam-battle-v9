@@ -10,7 +10,7 @@ const MODEL=BASE?`${BASE}/efficientdet_lite0.tflite`:'https://storage.googleapis
 export async function createPersonDetector(){
  const vision=await import(/* @vite-ignore */BUNDLE);
  const files=await vision.FilesetResolver.forVisionTasks(WASM);
- const make=delegate=>vision.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',scoreThreshold:.45,maxResults:5,categoryAllowlist:['person']});
+ const make=delegate=>vision.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',scoreThreshold:.3,maxResults:8,categoryAllowlist:['person']});
  let detector;try{detector=await make('GPU');}catch{detector=await make('CPU');}
  let last=0;
  return {

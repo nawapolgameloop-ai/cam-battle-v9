@@ -114,7 +114,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
  const acc=G.shots?Math.round(G.hits/G.shots*100):0;
  return <div className={'ar-screen ar-practice'+(flash?' is-hit':'')} ref={wrap} style={{'--hurt':hurt}}>
   <video ref={cam.video} className="ar-video" muted autoPlay playsInline aria-label="ภาพสดจากกล้อง" style={{visibility:cam.ready?'visible':'hidden'}}/>
-  <div className="ar-vignette" aria-hidden="true"/><div className="ar-blood" aria-hidden="true"/><div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
+  <div className={'ar-damage'+(flash?' on':'')} aria-hidden="true"/>
   {G.drones.filter(d=>d.vis!==false).map(d=>{const gm=droneGeo(d,wrap.current?.clientWidth||0,wrap.current?.clientHeight||0);return <div key={d.id} className={'pr-drone'+(d.dead?' dead':'')+(d.aim&&shootBack?' aiming':'')+(under?.drone===d?' locked':'')+(now-d.hitAt<140?' hit':'')} style={{left:gm.x,top:gm.y,width:gm.r*2,height:gm.r*2}}>
    <svg viewBox="0 0 100 100" aria-hidden="true"><circle className="pr-ring" cx="50" cy="50" r="46"/><path className="pr-arms" d="M14 38 32 46M86 38 68 46M14 62 32 54M86 62 68 54"/><circle className="pr-rotor" cx="12" cy="36" r="8"/><circle className="pr-rotor" cx="88" cy="36" r="8"/><circle className="pr-rotor" cx="12" cy="64" r="8"/><circle className="pr-rotor" cx="88" cy="64" r="8"/><rect className="pr-body" x="30" y="36" width="40" height="28" rx="10"/><circle className="pr-core" cx="50" cy="50" r="9"/></svg>
    {!d.dead&&<span className="ar-tag"><b>DRONE-{String(d.id).padStart(2,'0')}</b><i><u style={{width:`${Math.max(0,d.hp/PRACTICE.droneHp*100)}%`}}/></i></span>}

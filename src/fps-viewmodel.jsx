@@ -3,7 +3,7 @@ import {getAsset,getResource} from './resources.js';
 import {solveFit,muzzleOf,reloadSpeed} from './fps-fit.js';
 // First-person arms + weapon (the animated rigs already shipped in /models). Transparent canvas drawn over the live camera.
 // Gameplay never depends on this: if WebGL or the model fails, onReady(false) and the 2D weapon stays.
-const FOV=52;
+const FOV=48;   // V32: narrower lens = less stretching of the arms/gun at the screen corner
 const RIG={
  ak:{cam:'Camera',gun:'ak74m',idle:/idle$/i,draw:/draw$/i,shot:/shot$/i,reload:/ak_reload$/i,reloadEmpty:/reload_full$/i,shotSeconds:.3},
  m4:{cam:'FPS_Camera',gun:'M4_D',idle:null,draw:/^draw$/i,shot:/^fire$/i,reload:/^reload$/i,reloadEmpty:/^reload_empty$/i,shotSeconds:.3}
@@ -18,7 +18,7 @@ function glow(T){const c=document.createElement('canvas');c.width=c.height=128;c
 export function FpsViewmodel({weapon,shot,reloadUntil,now,empty,skin,paused,gapMs=340,onReady}){
  const host=useRef(null),api=useRef(null),live=useRef({});live.current={weapon,shot,reloadUntil,now,empty,skin,paused,gapMs,onReady};
  useEffect(()=>{
-  let alive=true,raf=0,renderer,ro,T,scene,camera,sway,flash,light,flashT=0,kick=0,acc=0,prev=0,active=null,glowTex;
+  let alive=true,raf=0,renderer,ro,T,scene,camera,sway,flash,light,flashT=0,kick=0,acc=0,prev=0,active=null,glowTex,pmrem,envTex;
   const rigs={},pending={},ctrl=new AbortController();let lastShot=live.current.shot,lastReload=0;
   const ready=v=>live.current.onReady?.(v);
   const play=(rig,clip,{loop=false,ts=1,fade=.08}={})=>{if(!rig||!clip)return;const a=rig.mixer.clipAction(clip);a.reset();a.setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.timeScale=ts;a.setEffectiveWeight(1);if(rig.cur&&rig.cur!==a)a.crossFadeFrom(rig.cur,fade,false);a.play();rig.cur=a;};
@@ -28,7 +28,7 @@ export function FpsViewmodel({weapon,shot,reloadUntil,now,empty,skin,paused,gapM
    const cfg=RIG[id],asset=getAsset(id);if(!cfg||!asset)throw Error('ไม่พบโมเดล');
    const {buffer}=await getResource(asset,{signal:ctrl.signal});if(!alive)return null;
    const gltf=await new GLTFLoader().parseAsync(buffer,'');if(!alive)return null;
-   const model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;}});
+   const model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;for(const m of [].concat(o.material||[])){if(m.envMapIntensity!==undefined)m.envMapIntensity=1;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(m[k])m[k].anisotropy=4;}}});
    const mixer=new T.AnimationMixer(model),clips=gltf.animations.filter(c=>c.duration>0&&Number.isFinite(c.duration)).map(c=>trim(T,c));
    const pick=re=>re&&clips.find(c=>re.test(c.name))||null;
    const rig={id,cfg,model,mixer,cur:null,clip:{idle:pick(cfg.idle),draw:pick(cfg.draw),shot:pick(cfg.shot),reload:pick(cfg.reload),reloadEmpty:pick(cfg.reloadEmpty)}};
@@ -70,12 +70,15 @@ export function FpsViewmodel({weapon,shot,reloadUntil,now,empty,skin,paused,gapM
   (async()=>{try{
    const [mod,{GLTFLoader}]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js')]);if(!alive)return;T=mod;
    renderer=new T.WebGLRenderer({antialias:(globalThis.devicePixelRatio||1)<2,alpha:true,powerPreference:'low-power'});
-   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.5));renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.5));renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
    renderer.domElement.className='ar-fps-canvas';host.current.appendChild(renderer.domElement);
    scene=new T.Scene();camera=new T.PerspectiveCamera(FOV,1.8,.01,60);sway=new T.Group();scene.add(sway);
-   scene.add(new T.HemisphereLight(0xdcecff,0x2a3139,2.0));
-   const key=new T.DirectionalLight(0xfff0d8,2.8);key.position.set(2,3,1.5);scene.add(key);
-   const rim=new T.DirectionalLight(0x4fe6ff,1.6);rim.position.set(-3,1,-1);scene.add(rim);
+   // V32 lighting: soft studio reflections (metal looks like metal instead of flat grey) + key / cool rim / warm fill.
+   try{const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');if(!alive)return;pmrem=new T.PMREMGenerator(renderer);envTex=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTex;scene.environmentIntensity=.9;}catch{}
+   scene.add(new T.HemisphereLight(0xdcecff,0x2a3139,.9));
+   const key=new T.DirectionalLight(0xfff0d8,2.2);key.position.set(2,3,1.5);scene.add(key);
+   const rim=new T.DirectionalLight(0x4fe6ff,1.5);rim.position.set(-3,1,-1);scene.add(rim);
+   const fill=new T.DirectionalLight(0xffb27a,.7);fill.position.set(1,-2,2);scene.add(fill);
    glowTex=glow(T);flash=new T.Sprite(new T.SpriteMaterial({map:glowTex,blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false}));flash.renderOrder=20;flash.visible=false;
    light=new T.PointLight(0xffa24a,0,2.5,1.6);
    const size=()=>{const w=host.current?.clientWidth,h=host.current?.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);for(const r of Object.values(rigs))fit(r);};
@@ -96,7 +99,7 @@ export function FpsViewmodel({weapon,shot,reloadUntil,now,empty,skin,paused,gapM
    for(const r of Object.values(rigs)){r.mixer.stopAllAction();r.mixer.uncacheRoot(r.model);const mats=new Set(),geos=new Set(),texs=new Set();
     r.model.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of [].concat(o.material||[])){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)texs.add(v);}if(o.isSkinnedMesh)o.skeleton?.dispose();});
     for(const t of texs){t.dispose();t.source?.data?.close?.();}for(const m of mats)m.dispose();for(const g of geos)g.dispose();}
-   glowTex?.dispose();flash?.material.dispose();renderer?.dispose();renderer?.forceContextLoss();renderer?.domElement?.remove();};
+   glowTex?.dispose();envTex?.dispose();pmrem?.dispose();flash?.material.dispose();renderer?.dispose();renderer?.forceContextLoss();renderer?.domElement?.remove();};
  },[]);
  useEffect(()=>{api.current?.equip(weapon);},[weapon]);
  useEffect(()=>{api.current?.tint();},[skin]);
