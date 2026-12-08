@@ -18,3 +18,6 @@ Keep ONE server instance (matches live in memory).
 ## Client changes
 Shop sells admin-created guns (`/api/weapon-buy`); team lobby lists owned guns; held-gun 3D model off (`src/features.js` → `HELD_GUN`); `src/fs-fit.css` fixes landscape edge/safe-area overflow.
 Note: the in-match quick slots stay AK/M4 — edit those two weapons in admin to re-skin/re-balance them.
+
+## "Backend ไม่ได้เปิดโหมดแยก Frontend (FRONTEND_ORIGIN)"
+Cause: the web build had `VITE_API_URL` set but the server runs all-in-one. V33 now ignores a VITE_API_URL equal to the page origin and auto-falls back to same-origin cookies. For a true split deploy set `FRONTEND_ORIGIN` + `BACKEND_ONLY=1` on the backend and `VITE_API_URL` on the frontend build. Always `npm run build` again after changing it.
