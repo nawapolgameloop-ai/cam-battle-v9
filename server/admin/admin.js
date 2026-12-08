@@ -1,6 +1,7 @@
 'use strict';
 // FaceShooter admin UI. No framework, no innerHTML: every value (including player names) goes in through textContent => no XSS.
 const KEY='fs-admin-token',$app=document.getElementById('app');
+const hashToken=(location.hash.match(/^#t=([a-f0-9]{64})$/)||[])[1];if(hashToken){sessionStorage.setItem(KEY,hashToken);history.replaceState(null,'',location.pathname);}
 const S={token:sessionStorage.getItem(KEY)||'',name:'',page:'dash',cfg:null,defaults:null,meta:null,uq:'',up:0,timer:null,menu:false};
 const fmt=n=>Number(n||0).toLocaleString('th-TH');
 const when=t=>t?new Date(t).toLocaleString('th-TH'):'—';

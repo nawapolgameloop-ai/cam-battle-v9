@@ -40,6 +40,15 @@ export async function createAdmin({adapter=null,store,runtime={},log=console}){
  }
  const cfgPayload=()=>({config:currentConfig(),defaults:defaultConfig(),meta:configMeta});
 
+ const isAdminName=async n=>typeof n==='string'&&n.length<=64&&!!(await getAdmin(n.trim()));
+ // Used by both /api/admin/login and the normal player login form. Returns {token,name} or null; throws on rate limit.
+ async function adminLogin(username,password,ip){
+  if(!rate('admin-login:'+ip,8,600000)||!rate('admin-login-all',60,600000))throw Object.assign(Error('ลองผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่'),{status:429});
+  const a=await getAdmin(username);const h=hashPw(password,a?.salt??'00000000000000000000000000000000');
+  if(!a||!safeEq(h,a.hash)){await audit(String(username).slice(0,64),'login-failed',null,ip);return null;}
+  limits.delete('admin-login:'+ip);const token=randomBytes(32).toString('hex');if(sessions.size>50)sessions.delete(sessions.keys().next().value);
+  sessions.set(tokenHash(token),{name:a.name,exp:Date.now()+SESSION_MS});await audit(a.name,'login',null,ip);return {token,name:a.name};
+ }
  async function handle(req,res,p,url){
   const method=req.method;
   // ---- static UI ----
@@ -52,12 +61,10 @@ export async function createAdmin({adapter=null,store,runtime={},log=console}){
    if(!sameOrigin(req))return send(res,403,{message:'Invalid origin'}),true;
    const route=p.slice(11);
    if(route==='login'&&method==='POST'){
-    const ip=req.socket.remoteAddress;if(!rate('admin-login:'+ip,8,600000)||!rate('admin-login-all',60,600000))return send(res,429,{message:'ลองผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่'}),true;
     const b=await body(req,2048);if(typeof b.username!=='string'||typeof b.password!=='string'||b.username.length>64||b.password.length>128)return send(res,400,{message:'ข้อมูลไม่ถูกต้อง'}),true;
-    const a=await getAdmin(b.username);const h=hashPw(b.password,a?.salt??'00000000000000000000000000000000');
-    if(!a||!safeEq(h,a.hash)){await audit(b.username.slice(0,64),'login-failed',null,ip);return send(res,401,{message:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'}),true;}
-    limits.delete('admin-login:'+ip);const token=randomBytes(32).toString('hex');if(sessions.size>50)sessions.delete(sessions.keys().next().value);
-    sessions.set(tokenHash(token),{name:a.name,exp:Date.now()+SESSION_MS});await audit(a.name,'login',null,ip);return send(res,200,{token,name:a.name,expiresIn:SESSION_MS}),true;}
+    let r;try{r=await adminLogin(b.username.trim(),b.password,req.socket.remoteAddress);}catch(e){return send(res,e.status||400,{message:e.message}),true;}
+    if(!r)return send(res,401,{message:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'}),true;
+    return send(res,200,{token:r.token,name:r.name,expiresIn:SESSION_MS}),true;}
    const s=authed(req);if(!s)return send(res,401,{message:'กรุณาเข้าสู่ระบบแอดมิน'}),true;
    if(!rate('admin:'+s.name,300,60000))return send(res,429,{message:'คำสั่งถี่เกินไป'}),true;
    if(route==='logout'&&method==='POST'){sessions.delete(tokenHash(req.headers.authorization.slice(7)));return send(res,200,{ok:true}),true;}
@@ -96,5 +103,5 @@ export async function createAdmin({adapter=null,store,runtime={},log=console}){
    return send(res,404,{message:'Not found'}),true;
   }catch(e){if(!res.headersSent)send(res,e instanceof SyntaxError?400:e.message.startsWith('บันทึกลง')?503:400,{message:e instanceof SyntaxError?'JSON ไม่ถูกต้อง':e.message});return true;}
  }
- return {handle,seedUser:SEED.user};
+ return {handle,adminLogin,isAdminName,seedUser:SEED.user};
 }

@@ -102,3 +102,11 @@ test('V33 legacy game_state document is imported once',async()=>{
  const d=fakeDriver(),c=new d.MongoClient();c.db('legacy').collection('game_state').docs.set('main',{_id:'main',revision:3,data:{users:[{id:'u1',uid:'1234567890123',key:'old',name:'Old',coins:9}],friends:[]}});
  const a=await openMongo('mongodb://fake','legacy',{driver:d,log:quiet});assert.equal(a.initial.users[0].name,'Old');assert.ok(d.dbs.get('legacy').collection('users').docs.has('u1'));await a.close();
 });
+test('V33 admin can sign in through the normal player login form; players cannot register that name',async()=>{
+ const t=await boot(fakeDriver());
+ const bad=await t.call('/api/login',{name:'admin_nawapol',password:'wrong-pass'});assert.equal(bad.status,400);assert.ok(!bad.json.adminToken);
+ const ok=await t.call('/api/login',{name:'admin_nawapol',password:'nawapoltest'});assert.equal(ok.status,200);assert.equal(ok.json.admin,true);assert.equal(ok.json.redirect,'/admin');
+ assert.equal((await t.call('/api/admin/overview',undefined,ok.json.adminToken)).status,200);
+ assert.equal((await t.call('/api/register',{name:'admin_nawapol',password:'password123'})).status,400);
+ await t.close();
+});
