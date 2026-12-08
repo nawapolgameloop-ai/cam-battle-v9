@@ -1,9 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Bot,Camera,CameraOff,SwitchCamera,RefreshCw,Settings2,Maximize,LogOut,Check} from 'lucide-react';
-import {VIRTUAL_IDS,VIRTUAL_LABELS,virtualGeometry,virtualPreset,positionWithin} from './preferences.js';
+import {weaponImage} from './live-config.js';import {VIRTUAL_IDS,VIRTUAL_LABELS,virtualGeometry,virtualPreset,positionWithin} from './preferences.js';
 const glyphs={action:Bot,reload:RefreshCw,camera:Camera,switchCamera:SwitchCamera,settings:Settings2,fullscreen:Maximize,leave:LogOut};
 export function VirtualIcon({id,off=false,loading=false}){
- if(id==='ak'||id==='m4')return <img className="fs-equipment-icon" alt="" aria-hidden="true" draggable="false" src={id==='ak'?'/armory/ak.webp':'/armory/m16.webp'}/>;
+ if(id==='ak'||id==='m4')return <img className="fs-equipment-icon" alt="" aria-hidden="true" draggable="false" src={weaponImage(id)}/>;
  const Icon=id==='camera'&&off?CameraOff:glyphs[id];return Icon?<Icon aria-hidden="true" className={loading?'fs-icon-spin':''} size={24} strokeWidth={1.8}/>:null;
 }
 function useHudSize(ref){const [size,setSize]=useState({w:0,h:0});useEffect(()=>{const el=ref.current;if(!el)return;const measure=()=>{const {width:w,height:h}=el.getBoundingClientRect();setSize(s=>s.w===w&&s.h===h?s:{w,h});};measure();const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(measure):null;observer?.observe(el);window.addEventListener('resize',measure);return()=>{observer?.disconnect();window.removeEventListener('resize',measure);};},[ref]);return size;}

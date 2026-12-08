@@ -1,0 +1,47 @@
+/* FaceShooter V33 — landscape fit pass. Imported LAST. Fixes content running under notches / rounded corners / the home bar,
+   panels clipped by the fixed-height shell, wide text pushing layouts past the edge, and modals taller than the screen.
+   Geometry-only: it never scales the camera or game coordinates. */
+:root{--fit-t:env(safe-area-inset-top,0px);--fit-r:env(safe-area-inset-right,0px);--fit-b:env(safe-area-inset-bottom,0px);--fit-l:env(safe-area-inset-left,0px)}
+*,*::before,*::after{box-sizing:border-box}
+html,body,#root{max-width:100%;overflow-x:hidden}
+body{min-width:0!important;margin:0}
+img,video,canvas,svg{max-width:100%}
+.panel,.card,.team-card,.mode,.stats,.welcome,.top-actions,.topbar>*,.lobby-tabs>*,.armory-items>*,.cosmetic-grid>*{min-width:0}
+.lobby-tabs button,.mode strong,.armory-items button span,.armory-items button small,.uid-chip,.brand-name{overflow:hidden;text-overflow:ellipsis}
+.lobby-tabs button{white-space:nowrap}
+
+/* 1) lobby, auth and shop screens: keep clear of notch + home indicator */
+body:not(.in-match) .topbar{padding-left:max(clamp(7px,1.5vw,18px),var(--fit-l));padding-right:max(clamp(7px,1.5vw,18px),var(--fit-r));padding-top:max(7px,var(--fit-t))}
+body:not(.in-match) .v14-lobby,body:not(.in-match) .v11-lobby{padding-left:max(clamp(8px,1.5vw,22px),var(--fit-l))!important;padding-right:max(clamp(8px,1.5vw,22px),var(--fit-r))!important;padding-bottom:max(8px,var(--fit-b))!important}
+body:not(.in-match) .fs-auth{padding-left:var(--fit-l);padding-right:var(--fit-r);padding-bottom:var(--fit-b)}
+body:not(.in-match) .dashboard,body:not(.in-match) .battle{padding-left:max(clamp(12px,3vw,36px),var(--fit-l));padding-right:max(clamp(12px,3vw,36px),var(--fit-r));padding-bottom:max(16px,var(--fit-b))}
+
+/* 2) the shell is height:100dvh + overflow:hidden, so any screen taller than the phone must scroll inside itself */
+.dashboard,main.battle,.fs-auth,.v14-play,.team-home,.team-active,.armory-v12{max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.armory-v12{max-height:none}
+.armory-workspace{min-height:0}
+.armory-options,.armory-preview,.cosmetic-grid{min-width:0}
+.cosmetic-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.armory-items{overflow-x:auto;overscroll-behavior-x:contain}
+
+/* 3) dialogs never taller/wider than the visible screen */
+.v11-modal>section,.v11-modal>div{max-width:100%;max-height:calc(100dvh - var(--fit-t) - var(--fit-b) - 20px);overflow-y:auto;overscroll-behavior:contain}
+.rotate-gate{padding:max(16px,var(--fit-t)) max(16px,var(--fit-r)) max(16px,var(--fit-b)) max(16px,var(--fit-l));overflow:auto}
+
+/* 4) live match HUD: controls and readouts stay inside the safe area */
+.cb-match .cb-control-layer{left:var(--fit-l);right:var(--fit-r);bottom:var(--fit-b)}
+.cb-ammo{max-width:calc(100vw - var(--fit-l) - var(--fit-r) - 16px);bottom:max(2px,var(--fit-b))}
+.fs-hud-network{right:max(8px,var(--fit-r))}
+
+/* 5) short landscape phones (≈320–430 px tall): tighten vertical rhythm instead of overflowing */
+@media(orientation:landscape) and (max-height:480px){
+ .panel{padding:12px}
+ h2{font-size:1.05rem}
+ .primary,.secondary{min-height:40px;padding:8px 12px}
+ .small{min-height:34px}
+ .brand-name{font-size:1.1rem}
+ .topbar{gap:4px}
+ .armory-title{flex-wrap:wrap}
+ .cosmetic-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+}
+@media(orientation:landscape) and (max-height:380px){.brand .eyebrow{display:none}.lobby-tabs button{min-height:34px}}

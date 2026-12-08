@@ -1,3 +1,4 @@
+import {freshAmmo} from './gamedata.mjs';
 // Best of three: abstract target score contest, not physical-person detection.
 export const SERIES_MODE='series';
 export function initSeries(m){m.series={round:1,maxRounds:3,requiredWins:2,wins:Object.fromEntries(m.players.map(p=>[p.id,0])),rounds:[]};}
@@ -11,6 +12,6 @@ export function completeSeriesRound(m,winner,reason,now,finish){
   return finish(m,champ?.id??null,reason,now);
  }
  s.round++;m.status='setup';m.createdAt=now;m.startAt=null;m.endAt=null;m.lastEvent=null;
- for(const p of m.players){p.ready=false;p.score=0;p.combo=0;p.target=null;p.hits=0;p.lastHit=0;p.eliminatedAt=null;p.lives=3;p.ammo={ak:{mag:35,reserve:70,reloadUntil:0},m4:{mag:35,reserve:70,reloadUntil:0}};}
+ for(const p of m.players){p.ready=false;p.score=0;p.combo=0;p.target=null;p.hits=0;p.lastHit=0;p.eliminatedAt=null;p.lives=3;p.ammo=freshAmmo(p.weapons||[]);}
  m.seq++;return true;
 }

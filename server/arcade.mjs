@@ -1,6 +1,7 @@
 import {randomUUID,randomInt} from 'node:crypto';
 export const ARCADE_MODES=['time','survival','challenge','training','series'];
-export const SCORE_VALUES=[15,17,20,21,40];
+import {SCORE_VALUES} from './gamedata.mjs';
+export {SCORE_VALUES};
 export const isArcade=mode=>ARCADE_MODES.includes(mode);
 export function makeTarget(now,mode){const kind=randomInt(5);return {id:randomUUID(),kind,points:SCORE_VALUES[kind],x:randomInt(15,86),y:randomInt(20,81),drift:randomInt(-8,9),born:now,expires:now+(mode==='survival'?3500:6000)};}
 export function initArcade(m){for(const p of m.players)Object.assign(p,{score:0,combo:0,bestCombo:0,target:null,lives:3,lastHit:0,eliminatedAt:null});}

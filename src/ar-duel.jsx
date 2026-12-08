@@ -9,7 +9,7 @@ import {createTracker} from './ar-track.js';
 import {enterLandscape,leaveFullscreen} from './landscape.jsx';
 import {useOrientation} from './settings';
 import {missions,cameraBearing,radarRadius,pingBars} from './ar-hud-logic.js';
-import {FpsViewmodel} from './fps-viewmodel.jsx';
+import {FpsViewmodel} from './fps-viewmodel.jsx';import {HELD_GUN} from './features.js';
 import {CATALOG} from '../server/catalog.mjs';
 import './ar-duel.css';
 const clock=ms=>{const n=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`};
@@ -129,8 +129,8 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
   {mark&&<div key={mark.k} className={'ar-hitmark'+(mark.head?' head':'')} aria-live="polite">{mark.kill?'ELIMINATED':mark.grenade?'GRENADE':mark.head?'HEADSHOT':'HIT'} −{mark.dmg}</div>}
   {note&&<div className="ar-note" role="status">{note}</div>}
 
-  <FpsViewmodel weapon={me.weapon==='ak'?'ak':'m4'} shot={kick} reloadUntil={mine.reloadUntil} now={now} empty={mine.ammo===0} skin={skinColor} paused={!!settingsOpen} gapMs={340} onReady={setGun3d}/>
-  {!gun3d&&<div className={'ar-gun '+(me.weapon==='ak'?'is-ak':'is-m4')+(reloading?' reloading':'')} aria-hidden="true"><div key={kick} className={'ar-gun-in'+(kick?' kick':'')}><img src={gunSrc(me.weapon)} alt="" draggable="false"/>{kick>0&&<i key={'f'+kick} className="ar-muzzle"/>}</div></div>}
+  {HELD_GUN&&<FpsViewmodel weapon={me.weapon==='ak'?'ak':'m4'} shot={kick} reloadUntil={mine.reloadUntil} now={now} empty={mine.ammo===0} skin={skinColor} paused={!!settingsOpen} gapMs={340} onReady={setGun3d}/>}
+  {HELD_GUN&&!gun3d&&<div className={'ar-gun '+(me.weapon==='ak'?'is-ak':'is-m4')+(reloading?' reloading':'')} aria-hidden="true"><div key={kick} className={'ar-gun-in'+(kick?' kick':'')}><img src={gunSrc(me.weapon)} alt="" draggable="false"/>{kick>0&&<i key={'f'+kick} className="ar-muzzle"/>}</div></div>}
 
   <div className="ar-row1">
    <div className="ar-chips-l"><span className="ar-chip"><Scan size={14}/> AR</span><span className="ar-chip"><MapPin size={14}/> {r.code?`ROOM ${r.code}`:'DUEL'}</span></div>

@@ -1,0 +1,27 @@
+# One command, real MongoDB, no .env editing:   docker compose -f compose.local.yaml up -d --build
+# Game: http://localhost:8080      Admin: http://localhost:8080/admin
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - '8080:8080'
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DB: cambattle
+      COOKIE_SECURE: '0'
+volumes:
+  mongo_data:

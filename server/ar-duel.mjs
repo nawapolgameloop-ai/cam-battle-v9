@@ -3,17 +3,8 @@
 // tiny "shot claim" (target id, head/body, confidence). The server owns HP, armor, ammo, reload, items, fire-rate,
 // round state, and rejects claims that are impossible (opponent not live, out of GPS range, wrong round, too fast, empty mag).
 import {distanceM} from './proximity.mjs';
-export const AR={
- hp:100,armor:50,mag:30,reserve:120,reloadMs:2400,fireGapMs:340,
- body:10,head:20,minConf:.3,
- medkits:2,heal:30,healGapMs:1500,        // medkit: instant +heal HP (max 100), cooldown between uses
- grenades:1,grenade:35,grenadeGapMs:1200, // grenade: needs a locked target, flat damage, no head/body zone
- switchMs:600,                            // weapon swap lockout
- liveMs:6000,          // opponent must have pinged with camera ready within this window
- pingGapMs:700,
- maxRangeM:Number(process.env.AR_MAX_RANGE_M)||100, // distance minus both GPS accuracies must be <= this
- roundMs:180000
-};
+import {AR_CFG,isGun} from './gamedata.mjs';
+export const AR=AR_CFG; // live, admin-editable (see gamedata.mjs)
 export function resetAr(r){for(const p of r.players)p.ar={hp:AR.hp,armor:AR.armor,ammo:AR.mag,reserve:AR.reserve,medkits:AR.medkits,grenades:AR.grenades,reloadUntil:0,nextFire:0,healAt:0,seq:-1,pingAt:0,liveAt:0,shot:0,damage:0,hits:0,kills:0,hitAt:0,hitBy:null,hitZone:null};}
 export function publicAr(p,t){const a=p.ar;if(!a)return null;return {hp:a.hp,armor:a.armor,ammo:a.ammo,mag:AR.mag,reserve:a.reserve,medkits:a.medkits,grenades:a.grenades,reloadUntil:a.reloadUntil,shot:a.shot,damage:a.damage,hits:a.hits,kills:a.kills,hitAt:a.hitAt,hitBy:a.hitBy,hitZone:a.hitZone,live:t-a.liveAt<AR.liveMs};}
 const stale=(r,b)=>b.round!==r.round||b.matchKey!==r.matchKey||!Number.isSafeInteger(b.seq)||b.seq<0;
@@ -75,7 +66,7 @@ export function arUse(r,p,b,t,{position=()=>null}={}){
   return {ok:true,used:true,item:'medkit',hp:a.hp,medkits:a.medkits};
  }
  if(b.item==='weapon'){
-  if(!['ak','m4'].includes(b.weapon))throw Error('อุปกรณ์ไม่ถูกต้อง');
+  if(!isGun(b.weapon))throw Error('อุปกรณ์ไม่ถูกต้อง');
   if(p.weapon===b.weapon)return {ok:true,used:false,reason:'same'};
   p.weapon=b.weapon;a.nextFire=Math.max(a.nextFire,t+AR.switchMs);
   return {ok:true,used:true,item:'weapon',weapon:p.weapon};
