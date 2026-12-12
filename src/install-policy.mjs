@@ -6,6 +6,13 @@ export const isStandalone=({standalone=false,displayMode=false}={})=>standalone=
 export function isSecureOrigin(protocol,hostname,secure){return secure===true&&(protocol==='https:'||(protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(hostname)));}
 export function readConsent(storage){try{const entry=JSON.parse(storage.getItem(CONSENT_KEY)||'null');return entry?.version===TERMS_VERSION&&entry?.accepted===true;}catch{return false;}}
 export function saveConsent(storage){try{storage.setItem(CONSENT_KEY,JSON.stringify({version:TERMS_VERSION,accepted:true,at:new Date().toISOString()}));return true;}catch{return false;}}
+// Remembered device check. Written only after camera + GPS were verified once on this device.
+// Bump PERMISSION_VERSION in a game update that really needs the permissions asked again.
+export const PERMISSION_KEY='faceshooter.install.permissions';
+export const PERMISSION_VERSION='2026-12-12-v26';
+export function readPermissionCheck(storage){try{const e=JSON.parse(storage.getItem(PERMISSION_KEY)||'null');return e?.version===PERMISSION_VERSION&&e?.camera===true&&e?.gps===true;}catch{return false;}}
+export function savePermissionCheck(storage){try{storage.setItem(PERMISSION_KEY,JSON.stringify({version:PERMISSION_VERSION,camera:true,gps:true,at:new Date().toISOString()}));return true;}catch{return false;}}
+export function clearPermissionCheck(storage){try{storage.removeItem(PERMISSION_KEY);}catch{}}
 export function canEnter({secure,mobile,installed,accepted,camera,gps}){return secure===true&&accepted===true&&(!mobile||(installed===true&&camera===true&&gps===true));}
 // Never persist the actual device position or camera frames during this test.
 export async function testCamera(mediaDevices,timeoutMs=18000){
