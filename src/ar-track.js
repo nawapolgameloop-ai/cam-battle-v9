@@ -1,7 +1,7 @@
 // Tiny multi-person tracker (video px). Smooths the detector's jitter, predicts a few ms ahead (so the box sits on a moving player),
 // and keeps a person for a short moment after a missed frame, so the lock does not flicker.
 // Everything runs on the phone; no frames or boxes are uploaded.
-export function createTracker({hold=320,alpha=.7,lead=70,match=.9}={}){
+export function createTracker({hold=560,alpha=.7,lead=70,match=.9}={}){
  let tracks=[],next=1;
  const cx=b=>b.x+b.w/2,cy=b=>b.y+b.h/2;
  function update(boxes,t){

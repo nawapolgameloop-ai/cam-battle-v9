@@ -70,7 +70,7 @@ export function FpsViewmodel({weapon,shot,reloadUntil,now,empty,skin,paused,gapM
   (async()=>{try{
    const [mod,{GLTFLoader}]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js')]);if(!alive)return;T=mod;
    renderer=new T.WebGLRenderer({antialias:(globalThis.devicePixelRatio||1)<2,alpha:true,powerPreference:'low-power'});
-   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.5));renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+   renderer.setPixelRatio(1);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
    renderer.domElement.className='ar-fps-canvas';host.current.appendChild(renderer.domElement);
    scene=new T.Scene();camera=new T.PerspectiveCamera(FOV,1.8,.01,60);sway=new T.Group();scene.add(sway);
    // V32 lighting: soft studio reflections (metal looks like metal instead of flat grey) + key / cool rim / warm fill.
@@ -85,7 +85,7 @@ export function FpsViewmodel({weapon,shot,reloadUntil,now,empty,skin,paused,gapM
    ro=new ResizeObserver(size);ro.observe(host.current);size();
    equip(live.current.weapon);
    const tick=t=>{raf=requestAnimationFrame(tick);const dt=prev?Math.min((t-prev)/1000,.1):0;prev=t;acc+=dt;
-    if(document.hidden||live.current.paused||!active||acc<.016)return;const step=acc;acc=0;
+    if(document.hidden||live.current.paused||!active||acc<.033)return;const step=acc;acc=0;
     if(live.current.shot!==lastShot){lastShot=live.current.shot;fire();}
     syncReload();
     active.mixer.update(step);

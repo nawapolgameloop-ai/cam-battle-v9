@@ -7,7 +7,7 @@ export const NO_AIM=Object.freeze({locked:false,partial:false,zone:'body',conf:0
 // (the detector simply sees nothing while they are fully hidden, so nothing can be hit through a wall).
 // Tunables: minimum detector score, minimum size (fraction of screen height), how stale a tracked box may be (ms),
 // aim-assist radius (fraction of screen height) around a box.
-export const MIN_SCORE=.3,MIN_BOX_H=.025,MAX_AGE_MS=260,ASSIST=.07;
+export const MIN_SCORE=.3,MIN_BOX_H=.025,MAX_AGE_MS=520,ASSIST=.11;
 // boxes: [{x,y,w,h,score,age?}] in video px. Returns the person under (or nearest to) the crosshair.
 export function aimAt(boxes,vw,vh,W,H,{cx=W/2,cy=H/2,assist=ASSIST,maxAge=MAX_AGE_MS}={}){
  if(!boxes?.length||!(vw>0&&vh>0&&W>0&&H>0))return NO_AIM;

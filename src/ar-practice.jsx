@@ -1,3 +1,4 @@
+import {FireArt} from './fire-art.jsx';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Settings2,LogOut,RefreshCw,Camera,Radar,User,Shield,Bot} from 'lucide-react';
 import {sound,unlockAudio} from './audio.js';
@@ -148,7 +149,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
   </footer>
   <div className="ar-tools"><button aria-label="ตั้งค่า" onClick={onSettings} disabled={!onSettings}><Settings2 size={18}/></button><button aria-label="ออกจากโหมดซ้อม" onClick={onClose}><LogOut size={18}/></button></div>
   <button className="ar-reload" aria-label="รีโหลด" disabled={!canFire||G.ammo===PRACTICE.mag||G.reserve<=0||reloading} onClick={()=>{unlockAudio();reloadNow();}}><RefreshCw size={22}/></button>
-  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><Bullet size={44}/></button>
+  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><FireArt kick={G.shots||0}/></button>
   <div className="ar-status"><span className="ok">● PRACTICE · ON-DEVICE</span></div>
 
   {!cam.ready&&<div className="ar-overlay" role="status"><span>{cam.status}</span><button className="primary" onClick={cam.open}><Camera size={17}/>{cam.enabled?'ลองเปิดใหม่':'เปิดกล้อง'}</button></div>}

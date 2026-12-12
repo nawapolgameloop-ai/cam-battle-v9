@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Settings2,LogOut,RefreshCw,Camera,ShieldAlert,Radar,User,Shield,MapPin,Scan,ArrowLeftRight,Heart,RotateCw,Maximize} from 'lucide-react';
 import {api} from './api.js';
 import {sound,unlockAudio} from './audio.js';
@@ -8,12 +8,14 @@ import {aimAt,NO_AIM} from './ar-geometry.js';
 import {createTracker} from './ar-track.js';
 import {enterLandscape,leaveFullscreen} from './landscape.jsx';
 import {useOrientation} from './settings';
+import {MusicButton} from './music.jsx';
+import {FireArt} from './fire-art.jsx';
 import {missions,cameraBearing,radarRadius,pingBars} from './ar-hud-logic.js';
 import {FpsViewmodel} from './fps-viewmodel.jsx';import {HELD_GUN} from './features.js';
 import {CATALOG} from '../server/catalog.mjs';
 import './ar-duel.css';
 const clock=ms=>{const n=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`};
-const REASON={'opponent-camera-off':'กล้องของคู่ต่อสู้ยังไม่พร้อม','range':'ไกลเกินระยะ','gps':'GPS ยังไม่พร้อม','bad-target':'เป้าหมายไม่ถูกต้อง','no-ammo':'กระสุนสำรองหมด','none':'ไอเท็มหมดแล้ว','full':'HP เต็มอยู่แล้ว','busy':'รอสักครู่ก่อนใช้อีกครั้ง'};
+const REASON={'no-lock':'เล็งยังไม่โดนตัวคู่ต่อสู้','opponent-camera-off':'กล้องของคู่ต่อสู้ยังไม่พร้อม','range':'ไกลเกินระยะ','gps':'GPS ยังไม่พร้อม','bad-target':'เป้าหมายไม่ถูกต้อง','no-ammo':'กระสุนสำรองหมด','none':'ไอเท็มหมดแล้ว','full':'HP เต็มอยู่แล้ว','busy':'รอสักครู่ก่อนใช้อีกครั้ง'};
 const MAX_ARMOR=50;
 // Inline icons (no extra icon-pack dependency).
 const Medkit=()=><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M12 10.5v6M9 13.5h6"/></svg>;
@@ -32,8 +34,9 @@ const rememberAck=()=>{try{localStorage.setItem(ACK_KEY,'1');}catch{}};
 export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLeave,prefs,loadouts}){
  const [ack,setAck]=useState(seenAck);
  const portrait=useOrientation()==='portrait',fps=useFps(ack&&!portrait),heading=useHeading(ack);
- const cam=useTeamCamera({prefs,allowed:ack});
- const wrap=useRef(null),seq=useRef(0),hold=useRef(null),aimRef=useRef(NO_AIM),scanNow=useRef(null);
+ const camPrefs=useMemo(()=>({...prefs,fps:30,quality:prefs.quality==='high'?'balanced':prefs.quality}),[prefs]);
+ const cam=useTeamCamera({prefs:camPrefs,allowed:ack});
+ const wrap=useRef(null),seq=useRef(0),hold=useRef(null),aimRef=useRef(NO_AIM),scanNow=useRef(null),lastLock=useRef(null),aimPrev=useRef(false),[detTry,setDetTry]=useState(0);
  const [aim,setAim]=useState(NO_AIM),[det,setDet]=useState('idle'),[sel,setSel]=useState(null),[mark,setMark]=useState(null),[note,setNote]=useState(''),[flash,setFlash]=useState(false),[kick,setKick]=useState(0),[gun3d,setGun3d]=useState(false);
  const mine=me.ar||{hp:100,ammo:0,mag:30,reloadUntil:0},alive=mine.hp>0,active=r.status==='active',fighting=['countdown','active'].includes(r.status);
  const enemies=r.players.filter(p=>p.team!==me.team),live=enemies.filter(p=>p.ar?.hp>0);
@@ -49,26 +52,25 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
 
  // On-device person detection (no frames are uploaded).
  useEffect(()=>{
-  if(!cam.ready)return;let live=true,detector,timer,lastAt=0,lastSig='';setDet('loading');
+  if(!cam.ready)return;let live=true,detector,timer,lastAt=0,lastSig='',lastSet=0,avg=60,errs=0;setDet('loading');
   const tracker=createTracker();
   // One detection pass: detect people in the newest camera frame -> smooth/track -> work out what the crosshair is on.
   const scan=()=>{const v=cam.video.current,el=wrap.current;if(!detector||!v||!el||document.hidden)return aimRef.current;
-   try{const t=performance.now(),boxes=tracker.update(detector.detect(v),t);lastAt=t;
-    const a=aimAt(boxes,v.videoWidth,v.videoHeight,el.clientWidth,el.clientHeight);aimRef.current=a;
-    // re-render only when something visible changed (keeps the UI smooth on weak phones)
-    const sig=a.boxes.map(b=>`${Math.round(b.x/3)},${Math.round(b.y/3)},${Math.round(b.w/3)},${Math.round(b.h/3)}`).join('|')+(a.locked?`L${a.zone}`:'');
-    if(sig!==lastSig){lastSig=sig;setAim(a);}
-    return a;}catch{return aimRef.current;}};
-  scanNow.current=()=>{if(!runDetect.current)return aimRef.current;return performance.now()-lastAt>70?scan():aimRef.current;};
-  // Real-time loop: as fast as the phone can run the detector (~25-30 Hz), waiting for a fresh video frame when the browser supports it.
-  const loop=()=>{if(!live)return;const v=cam.video.current;
-   if(runDetect.current)scan();else if(lastSig){lastSig='';tracker.reset();aimRef.current=NO_AIM;setAim(NO_AIM);}
-   const next=()=>{timer=setTimeout(loop,Math.max(0,28-(performance.now()-lastAt)));};
-   if(v?.requestVideoFrameCallback&&!document.hidden){let done=false;const k=()=>{if(done)return;done=true;next();};v.requestVideoFrameCallback(k);timer=setTimeout(k,90);}else next();};
+   try{const t0=performance.now(),boxes=tracker.update(detector.detect(v),t0),t=performance.now();lastAt=t;avg=avg*.7+(t-t0)*.3;errs=0;
+    const a=aimAt(boxes,v.videoWidth,v.videoHeight,el.clientWidth,el.clientHeight);aimRef.current=a;if(a.locked)lastLock.current={a,at:t};
+    // re-render only when something visible changed, at most ~15 times a second (keeps weak phones smooth)
+    const sig=a.boxes.map(b=>`${Math.round(b.x/8)},${Math.round(b.y/8)},${Math.round(b.w/8)},${Math.round(b.h/8)}`).join('|')+(a.locked?`L${a.zone}`:'');
+    if(sig!==lastSig&&(t-lastSet>66||!!a.locked!==aimPrev.current)){lastSig=sig;lastSet=t;aimPrev.current=!!a.locked;setAim(a);}
+    return a;}catch{if(++errs>=8&&live)setDet('error');return aimRef.current;}};
+  scanNow.current=()=>{if(!runDetect.current)return aimRef.current;return performance.now()-lastAt>120?scan():aimRef.current;};
+  // Detection runs on the main thread, so pace it by how long one pass takes (never more than ~40% of the time): the UI stays smooth.
+  const loop=()=>{if(!live)return;
+   if(runDetect.current)scan();else if(lastSig){lastSig='';tracker.reset();aimRef.current=NO_AIM;lastLock.current=null;aimPrev.current=false;setAim(NO_AIM);}
+   timer=setTimeout(loop,Math.max(60,avg*1.5));};
   createPersonDetector().then(d=>{if(!live){d.close();return;}detector=d;setDet('ready');}).catch(()=>{if(live)setDet('error');});
   loop();
-  return()=>{live=false;clearTimeout(timer);scanNow.current=null;detector?.close();aimRef.current=NO_AIM;setAim(NO_AIM);};
- },[cam.ready]);
+  return()=>{live=false;clearTimeout(timer);scanNow.current=null;detector?.close();aimRef.current=NO_AIM;lastLock.current=null;setAim(NO_AIM);};
+ },[cam.ready,detTry]);
 
  // Tell the server our camera is live (so opponents' shots at us count). Only a tiny JSON heartbeat, no video.
  useEffect(()=>{
@@ -85,8 +87,8 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
 
  const send=useCallback((reload=false)=>{
   const c=ctx.current;if(!c.canFire)return;if(!reload&&c.reloading)return;
-  const a=reload?aimRef.current:(scanNow.current?.()||aimRef.current),body={op:'ar-fire',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current};
-  if(reload)body.reload=true;else{if(c.ammo>0)setKick(k=>k+1);sound(c.weapon==='m4'?'m4':'ak');if(a.locked&&c.target)Object.assign(body,{target:c.target.id,zone:a.zone,conf:a.conf});}
+  const fresh=reload?aimRef.current:(scanNow.current?.()||aimRef.current),grace=lastLock.current,a=!reload&&!fresh.locked&&grace&&performance.now()-grace.at<300?grace.a:fresh,body={op:'ar-fire',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current};
+  if(reload)body.reload=true;else{if(c.ammo>0)setKick(k=>k+1);sound(c.weapon==='m4'?'m4':'ak');if(a.locked&&c.target)Object.assign(body,{target:c.target.id,zone:a.zone,conf:a.conf});else setNote('เล็งยังไม่โดนตัวคู่ต่อสู้');}
   api('team-command',body).then(res=>{const x=res?.ar;if(!x||reload)return;
    if(x.hit){sound('hit');setMark({k:seq.current,dmg:x.damage,head:x.zone==='head',kill:x.killed});}
    else if(REASON[x.reason])setNote(REASON[x.reason]);
@@ -135,7 +137,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
   <div className="ar-row1">
    <div className="ar-chips-l"><span className="ar-chip"><Scan size={14}/> AR</span><span className="ar-chip"><MapPin size={14}/> {r.code?`ROOM ${r.code}`:'DUEL'}</span></div>
    <em className="ar-logo">FaceShooter</em>
-   <div className="ar-chips-r"><span className={'ar-chip ping'+(connected?'':' bad')}><span className="ar-bars" data-n={bars} aria-hidden="true"><i/><i/><i/><i/></span>{connected?<>Ping {ms!=null?Math.round(ms):'--'} ms <u/> FPS {fps||'--'}</>:'RECONNECTING'}</span><button className="ar-gear" aria-label="ตั้งค่า" onClick={onSettings} disabled={!onSettings}><Settings2 size={18}/></button><button className="ar-gear" aria-label="ออกจากแมตช์" onClick={()=>{if(confirm('ออกจากการแข่งขัน? รอบนี้จะถูกยกเลิก'))onLeave();}}><LogOut size={16}/></button></div>
+   <div className="ar-chips-r"><span className={'ar-chip ping'+(connected?'':' bad')}><span className="ar-bars" data-n={bars} aria-hidden="true"><i/><i/><i/><i/></span>{connected?<>Ping {ms!=null?Math.round(ms):'--'} ms <u/> FPS {fps||'--'}</>:'RECONNECTING'}</span><MusicButton/><button className="ar-gear" aria-label="ตั้งค่า" onClick={onSettings} disabled={!onSettings}><Settings2 size={18}/></button><button className="ar-gear" aria-label="ออกจากแมตช์" onClick={()=>{if(confirm('ออกจากการแข่งขัน? รอบนี้จะถูกยกเลิก'))onLeave();}}><LogOut size={16}/></button></div>
   </div>
   <div className="ar-radar-wrap"><RadarView heading={heading} near={near} locked={aim.locked}/><small>{near!=null?`≈ ${near} m`:'—'}{heading==null?'':` · ${Math.round(heading)}°`}</small></div>
   <div className="ar-mission" aria-label="ภารกิจ"><b><Radar size={14}/> Mission</b>{mis.map(m=><div key={m.id} className={m.done?'done':''}><i aria-hidden="true">{m.done?'✓':''}</i><span>{m.label}</span></div>)}</div>
@@ -165,8 +167,8 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
    <button className="ar-rbtn" aria-label="รีโหลด" disabled={!canFire||mine.ammo===mine.mag||reserve<=0||reloading} onClick={()=>{unlockAudio();send(true);}}><RefreshCw size={22}/></button>
    <button className={'ar-rbtn'+(aim.locked?' ready':'')} aria-label={`ระเบิด เหลือ ${mine.grenades??0}`} disabled={!canFire||!(mine.grenades>0)} onClick={()=>useItem('grenade')}><Grenade/><b>{mine.grenades??0}</b></button>
   </div>
-  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><Bullet size={44}/></button>
-  <div className="ar-status">{detText&&<span className={det==='error'?'bad':''}>{detText}</span>}</div>
+  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><FireArt kick={kick}/></button>
+  <div className="ar-status">{detText&&<span className={det==='error'?'bad':''}>{detText}</span>}{det==='error'&&<button className="ar-retry" onClick={()=>{setDet('loading');setDetTry(n=>n+1);}}>ลองใหม่</button>}</div>
 
   {!cam.ready&&<div className="ar-overlay" role="status"><span>{cam.status}</span><button className="primary" onClick={cam.open}><Camera size={17}/>{cam.enabled?'ลองเปิดใหม่':'เปิดกล้อง'}</button></div>}
   {cam.ready&&r.status==='countdown'&&<div className="ar-overlay"><strong>GET READY</strong><b>{Math.max(0,Math.ceil((r.startAt-now)/1000))}</b><span>หาที่ยืนให้เห็นคู่ต่อสู้ · เล็งให้วงกลางอยู่บนตัวผู้เล่น</span></div>}

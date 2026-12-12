@@ -23,7 +23,7 @@ export const DEFAULT_ITEMS=[
 export const DEFAULT_RULES={hp:100,armorCost:50,armorReduction:0.5,countdownMs:10000,roundMs:300000,winReward:35,lossReward:10,drawReward:15,startCoins:100,startDiamonds:0};
 export const DEFAULT_XP={perLevel:50,win:25,loss:10,draw:15};
 export const DEFAULT_ARCADE={scoreValues:[15,17,20,21,40]};
-export const DEFAULT_AR={hp:100,armor:50,mag:30,reserve:120,reloadMs:2400,fireGapMs:340,body:10,head:20,minConf:.3,medkits:2,heal:30,healGapMs:1500,grenades:1,grenade:35,grenadeGapMs:1200,switchMs:600,liveMs:6000,pingGapMs:700,maxRangeM:Number(globalThis.process?.env?.AR_MAX_RANGE_M)||100,roundMs:180000};
+export const DEFAULT_AR={hp:100,armor:50,mag:30,reserve:120,reloadMs:2400,fireGapMs:340,body:10,head:20,minConf:.3,medkits:2,heal:30,healGapMs:1500,grenades:1,grenade:35,grenadeGapMs:1200,switchMs:600,liveMs:10000,pingGapMs:700,maxRangeM:Number(globalThis.process?.env?.AR_MAX_RANGE_M)||100,roundMs:180000};
 
 export const RULES={...DEFAULT_RULES};
 export const XP={...DEFAULT_XP};

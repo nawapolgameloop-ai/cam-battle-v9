@@ -1,23 +1,37 @@
 // On-device person detection (MediaPipe Tasks Vision, EfficientDet-Lite0). Frames never leave the phone.
-// By default the library and model are fetched from public CDNs at runtime. To self-host (recommended for production),
-// copy `@mediapipe/tasks-vision` (vision_bundle.mjs + wasm/) and efficientdet_lite0.tflite to a folder you serve and set
-// VITE_AR_VISION_BASE=/vision  (see V25-AR-GUIDE.md).
+// The library comes from VITE_AR_VISION_BASE (self-hosted, see V25-AR-GUIDE.md) or the jsDelivr CDN. The model file is
+// downloaded once and kept in the browser's Cache Storage, so later launches start fast and work with a weak connection.
 const VERSION='0.10.14';
 const BASE=(import.meta.env?.VITE_AR_VISION_BASE||'').replace(/\/$/,'');
 const BUNDLE=BASE?`${BASE}/vision_bundle.mjs`:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/vision_bundle.mjs`;
 const WASM=BASE?`${BASE}/wasm`:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
 const MODEL=BASE?`${BASE}/efficientdet_lite0.tflite`:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+const CACHE='faceshooter-vision-v1';
+const withTimeout=(p,ms,msg)=>{let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error(msg)),ms);})]).finally(()=>clearTimeout(t));};
+// Model bytes: Cache Storage first, then the network (and store for next time). Falls back to a plain URL if caching is unavailable.
+export async function loadModelBytes(url=MODEL,cacheApi=globalThis.caches,fetchFn=globalThis.fetch?.bind(globalThis)){
+ let cache=null;try{cache=await cacheApi?.open(CACHE);}catch{}
+ try{const hit=await cache?.match(url);if(hit){const b=new Uint8Array(await hit.arrayBuffer());if(b.length>100000)return b;}}catch{}
+ const res=await fetchFn(url);if(!res.ok)throw new Error('โหลดโมเดลตรวจจับไม่สำเร็จ');
+ const copy=res.clone(),bytes=new Uint8Array(await res.arrayBuffer());
+ if(bytes.length<100000)throw new Error('ไฟล์โมเดลไม่สมบูรณ์');
+ try{await cache?.put(url,copy);}catch{}
+ return bytes;
+}
 export async function createPersonDetector(){
- const vision=await import(/* @vite-ignore */BUNDLE);
- const files=await vision.FilesetResolver.forVisionTasks(WASM);
- const make=delegate=>vision.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',scoreThreshold:.3,maxResults:8,categoryAllowlist:['person']});
- let detector;try{detector=await make('GPU');}catch{detector=await make('CPU');}
- let last=0;
+ const [vision,bytes]=await withTimeout(Promise.all([import(/* @vite-ignore */BUNDLE),loadModelBytes()]),40000,'โหลดตัวตรวจจับไม่ทัน (ตรวจอินเทอร์เน็ต)');
+ const files=await withTimeout(vision.FilesetResolver.forVisionTasks(WASM),30000,'โหลดตัวตรวจจับไม่ทัน (ตรวจอินเทอร์เน็ต)');
+ const make=delegate=>vision.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetBuffer:new Uint8Array(bytes),delegate},runningMode:'VIDEO',scoreThreshold:.3,maxResults:8,categoryAllowlist:['person']});
+ let delegate='GPU',detector;try{detector=await make('GPU');}catch{delegate='CPU';detector=await make('CPU');}
+ let last=0,fails=0,swapping=false;
+ // Some phones accept the GPU delegate but then throw (or never return boxes). After 3 failed frames in a row switch to CPU.
+ async function toCpu(){if(swapping||delegate==='CPU')return;swapping=true;try{const next=await make('CPU');try{detector.close();}catch{}detector=next;delegate='CPU';fails=0;}catch{}finally{swapping=false;}}
  return {
+  get delegate(){return delegate;},
   detect(video){
-   if(video.readyState<2||!video.videoWidth)return [];
+   if(video.readyState<2||!video.videoWidth||swapping)return [];
    const ts=Math.max(performance.now(),last+1);last=ts;
-   const out=detector.detectForVideo(video,ts);
+   let out;try{out=detector.detectForVideo(video,ts);fails=0;}catch(e){if(++fails>=3)toCpu();throw e;}
    return (out?.detections||[]).filter(d=>d.boundingBox).map(d=>({x:d.boundingBox.originX,y:d.boundingBox.originY,w:d.boundingBox.width,h:d.boundingBox.height,score:d.categories?.[0]?.score??0}));
   },
   close(){try{detector.close();}catch{}}
