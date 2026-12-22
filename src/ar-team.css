@@ -1,0 +1,44 @@
+/* Clean HUD with one colour per side. --me and --foe are set by the screen's me-* / foe-* classes. */
+.ar-screen{--c:#e9edf5;--panel:#0b0f17b8;--line:#ffffff24}
+.ar-screen.me-blue{--me:#2f86ff}.ar-screen.me-red{--me:#ff3b4e}.ar-screen.foe-blue{--foe:#2f86ff}.ar-screen.foe-red{--foe:#ff3b4e}
+.ar-screen{--r:var(--foe)}
+.ar-screen .ar-row1{display:flex;justify-content:space-between}
+.ar-screen .ar-chip{clip-path:none;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.ar-screen .ar-gear,.ar-screen .x10-btn{border:1px solid var(--line);background:var(--panel);box-shadow:none}
+.ar-screen .ar-top{left:var(--sl);right:var(--sr);top:calc(var(--st) + 34px)}
+.ar-screen .ar-side{clip-path:none;box-shadow:none;background:var(--panel);border:0;border-radius:10px;padding:7px 12px;width:100%;max-width:260px}
+.ar-screen .ar-side.you{border-left:4px solid var(--me)}
+.ar-screen .ar-side.foe{border-right:4px solid var(--foe)}
+.ar-screen .ar-side span{color:#d7dce6}
+.ar-screen .ar-avatar{clip-path:none;border-radius:50%;width:34px;height:34px;color:var(--me);border-color:var(--me);background:#0b0f17}
+.ar-screen .ar-avatar.foe{color:var(--foe);border-color:var(--foe);background:#0b0f17}
+.ar-screen .ar-bar{transform:none;border-radius:4px}
+.ar-screen .ar-bar i,.ar-screen .ar-bar.armor i{background:var(--me)}
+.ar-screen .ar-bar.armor i{opacity:.55}
+.ar-screen .ar-bar.enemy i{background:var(--foe)}
+.ar-screen .ar-mid{clip-path:none;box-shadow:none;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:5px 16px}
+.ar-screen .ar-mid strong{text-shadow:none}
+.ar-screen .ar-mid small{color:#d7dce6;letter-spacing:0;font-size:11px}
+.ar-screen .ar-mid em{font-style:normal;font-weight:900;font-size:14px;padding:0 5px}
+.ar-mid em.mine{color:var(--me)}.ar-mid em.theirs{color:var(--foe)}
+.ar-screen .ar-chips button{border-color:var(--foe);background:var(--panel)}
+.ar-screen .ar-chips button.on{background:var(--foe);color:#fff}
+.ar-screen .ar-bottom{max-width:calc(100vw - 2*(var(--sr) + 130px))}
+.ar-screen .ar-slot,.ar-screen .ar-vitals{clip-path:none;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.ar-screen .ar-slot.wpn.on{border:2px solid var(--me);background:var(--panel);box-shadow:none}
+.ar-screen .ar-slot.wpn.on::after{color:var(--me)}
+.ar-screen .ar-ammo{border-bottom-color:var(--me);background:none}
+.ar-screen .ar-ammo svg{color:var(--me)}
+.ar-screen .ar-fire,.ar-screen .ar-fire:active:not(:disabled){border:3px solid #fff;background:var(--me);box-shadow:0 4px 16px #0008;color:#fff}
+.ar-screen .ar-fire::before{display:none}
+.ar-screen .ar-rail{top:auto;right:calc(var(--sr) + 40px);bottom:calc(var(--sb) + clamp(84px,27vh,116px) + 12px)}
+.ar-screen .ar-rbtn{border:1px solid var(--line);background:var(--panel);box-shadow:none}
+.ar-screen .ar-box.locked{filter:none;transition:none}
+.ar-screen .ar-box.foe .c{border-color:var(--foe)}
+.ar-screen .ar-box.other .c{border-color:#c3c9d4}
+.ar-screen .ar-box .ar-tag{top:auto;bottom:4px;clip-path:none;border:0;border-radius:6px;background:#c3c9d4;color:#111;font-size:11px;font-weight:800;min-width:0}
+.ar-screen .ar-box.foe .ar-tag{background:var(--foe);color:#fff}
+.ar-scan{position:absolute;z-index:9;left:50%;top:calc(var(--st) + 100px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 16px;white-space:nowrap;font-size:13px;font-weight:700;color:#fff;background:var(--foe);border:0;border-radius:999px}
+.ar-scan.done{background:var(--panel);border:1px solid var(--line);font-size:11px;min-height:30px}
+.ar-scan:disabled{opacity:.65}
+.ar-screen .ar-overlay{border-color:var(--line);background:#0b0f17e6}
