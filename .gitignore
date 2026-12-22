@@ -6,3 +6,7 @@ data/
 !.env.example
 !.env.frontend.example
 *.log
+
+node_modules/
+dist/
+.env

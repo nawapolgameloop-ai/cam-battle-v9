@@ -1,3 +1,5 @@
+import {createGpsGuard} from './gps-guard.mjs';
+const gpsGuard=createGpsGuard();
 import './env.mjs';
 import {createAdmin} from './admin.mjs';
 import {publicConfig} from './gamedata.mjs';
@@ -100,7 +102,7 @@ export function createServer({dbPath=process.env.DB_PATH||resolve(root,'data/use
  if(p==='/api/friend-request'||p==='/api/friend-respond'||p==='/api/friend-remove'){
  if(!rate('social:'+id,20,60000))return send(res,429,{message:'ลองใหม่ใน 1 นาที'});
  try{if(p==='/api/friend-request'){if(typeof b.name!=='string'||b.name.length>100)throw Error('ชื่อไม่ถูกต้อง');store.friendRequest(id,b.name);}else{if(typeof b.other!=='string'||b.other===id)throw Error('ข้อมูลไม่ถูกต้อง');if(p==='/api/friend-respond'){if(typeof b.accept!=='boolean')throw Error('ข้อมูลไม่ถูกต้อง');store.friendRespond(id,b.other,b.accept);}else{store.friendRemove(id,b.other);}}}catch(e){return send(res,400,{message:e.message});}broadcastLobby();return send(res,200,{ok:true,friends:friends(id)});}
- if(p==='/api/location'){const pos=validPosition(b);if(!pos){if(!fresh(positions.get(id)))positions.delete(id);teams.refreshLocation(id);broadcastLobby();return send(res,400,{message:'ตำแหน่งไม่แม่นยำหรือหมดอายุ (ต้องไม่เกิน 100 เมตร)',gps:gps(id),locationReady:fresh(positions.get(id))});}if(!positions.has(id)||positions.get(id).at<=pos.at)positions.set(id,pos);teams.refreshLocation(id);broadcastLobby();return send(res,200,{ok:true,gps:gps(id),locationReady:fresh(positions.get(id)),serverTime:Date.now()});}
+ if(p==='/api/location'){const pos=validPosition(b);if(!pos){if(!fresh(positions.get(id)))positions.delete(id);teams.refreshLocation(id);broadcastLobby();return send(res,400,{message:'ตำแหน่งไม่แม่นยำหรือหมดอายุ (ต้องไม่เกิน 100 เมตร)',gps:gps(id),locationReady:fresh(positions.get(id))});}if(teams.inFlag(id)&&!gpsGuard(id,pos))return send(res,400,{message:'ตำแหน่งกระโดดเร็วผิดปกติ จึงไม่นับ'});if(!positions.has(id)||positions.get(id).at<=pos.at)positions.set(id,pos);teams.refreshLocation(id);broadcastLobby();return send(res,200,{ok:true,gps:gps(id),locationReady:fresh(positions.get(id)),serverTime:Date.now()});}
  if(p==='/api/location-off'){positions.delete(id);clearArInvites(id);teams.refreshLocation(id);broadcastLobby();return send(res,200,{ok:true});}
  if(p==='/api/logout'){teams.leave(id);for(const peer of peers.get(id)||[])if(peer.sessionKey===s.key)peer.end();for(const [code,r] of rooms)if(r.host===id)rooms.delete(code);positions.delete(id);clearInvites(id);for(const [k,v] of duels)if(v.from===id||v.to===id)duels.delete(k);store.endSession(id,s.key);sessions.delete(s.key);presence.delete(s.key);if(!split)res.setHeader('Set-Cookie',cookie('',0));for(const r of streams.get(id)||[])if(r.sessionKey===s.key)r.end();if(![...presence.values()].some(v=>v.id===id)){offline.set(id,Date.now());}broadcastLobby();return send(res,200,{ok:true});}
 

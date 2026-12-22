@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createTeamRooms} from '../server/team-room.mjs';
+test('flag room: needs spawns, then allows AR fire in a live round',()=>{let t=Date.now();const pos=()=>({lat:17,lon:102,accuracy:5,at:t});
+ const rooms=createTeamRooms({getUser:id=>({name:id,uid:id,weaponsOwned:[]}),position:pos,online:()=>true,now:()=>t});
+ const r=rooms.command('a','create',{size:1,best:3,password:'',rule:'flag'});rooms.command('b','join',{code:r.code});
+ rooms.command('a','flag-add',pos());const ready=()=>{for(const id of ['a','b'])rooms.command(id,'ready',{ready:true});};ready();
+ assert.throws(()=>rooms.command('a','start'));
+ for(const spawn of [0,1])rooms.command('a','flag-add',{...pos(),spawn});ready();rooms.command('a','start');t+=11000;rooms.tick(t);
+ const s=rooms.snapshot('a');assert.equal(s.status,'active');assert.equal(s.players[0].ar.hp>0,true);
+ assert.equal(rooms.command('a','ar-fire',{round:1,matchKey:s.matchKey,seq:1}).ok,true);});
