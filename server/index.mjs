@@ -138,6 +138,6 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{await server.ready;}catch(e){console.error('[FATAL] Admin/config init failed:',e.message);process.exit(1);}
  server.on('close',()=>adapter?.close().catch(console.error));
  const port=Number(process.env.PORT||8080);
- server.listen(port,'0.0.0.0',()=>console.log(`FaceShooter server on port ${port}  ·  admin: /admin`));
+ server.listen(port,'0.0.0.0',()=>console.log(`CamStrike server on port ${port}  ·  admin: /admin`));
  process.on('SIGTERM',()=>server.shutdown());process.on('SIGINT',()=>server.shutdown());
 }

@@ -1,7 +1,7 @@
 {
-  "name": "FaceShooter",
+  "name": "CamStrike",
   "frontendVersion": "25.0.0",
-  "branding": "red-black-v181",
+  "branding": "red-black-gray-v200",
   "features": [
     "single-account-session",
     "remember-device",

@@ -1,21 +1,21 @@
 {
-  "name": "FaceShooter",
-  "short_name": "FaceShooter",
-  "description": "FaceShooter online virtual PvP and camera modes. Install and review device permissions before play.",
+  "name": "CamStrike",
+  "short_name": "CamStrike",
+  "description": "CamStrike online virtual PvP and camera modes. Install and review device permissions before play.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#100b10",
-  "theme_color": "#100b10",
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
   "orientation": "landscape",
   "icons": [
     {
-      "src": "/brand/icon-192-v181.png",
+      "src": "/brand/icon-192-v200.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/icon-512-v181.png",
+      "src": "/brand/icon-512-v200.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

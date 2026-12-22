@@ -1,4 +1,4 @@
-# FaceShooter V22 — Virtual PvP Arena
+# CamStrike V22 — Virtual PvP Arena
 
 **This is a virtual 3D arena, not AR camera targeting.** Human players control their own fictional robot avatars. No camera frames, person recognition, real-world target identification or GPS-directed hit detection is used in the new mode. Legacy camera minigames remain separately accessible.
 

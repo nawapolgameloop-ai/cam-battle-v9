@@ -119,7 +119,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const timer=active?r.endAt-now:r.status==='countdown'?r.startAt-now:r.nextAt-now;
  const detText=det==='ready'?(aim.locked?(aim.partial?'● TARGET LOCKED · โผล่ออกมา':'● TARGET LOCKED'):aim.boxes.length?'● พบผู้เล่น · เล็งเข้าหา':'○ SCANNING…'):det==='loading'?'กำลังโหลดตัวตรวจจับคน…':det==='error'?'โหลดตัวตรวจจับไม่สำเร็จ · ต้องมีอินเทอร์เน็ต':'';
 
- const rotateGate=portrait&&<div className="ar-rotate" role="alertdialog" aria-modal="true" aria-label="หมุนเป็นแนวนอน"><RotateCw size={58}/><h2>หมุนมือถือเป็นแนวนอน</h2><p>FaceShooter เล่นได้เฉพาะแนวนอนเท่านั้น</p><button className="primary" onClick={enterLandscape}><Maximize size={18}/> เปิดเต็มจอ / ล็อกแนวนอน</button><small>ถ้าหมุนไม่ได้ ให้ปลดล็อกการหมุนหน้าจอของเครื่องก่อน</small></div>;
+ const rotateGate=portrait&&<div className="ar-rotate" role="alertdialog" aria-modal="true" aria-label="หมุนเป็นแนวนอน"><RotateCw size={58}/><h2>หมุนมือถือเป็นแนวนอน</h2><p>CamStrike เล่นได้เฉพาะแนวนอนเท่านั้น</p><button className="primary" onClick={enterLandscape}><Maximize size={18}/> เปิดเต็มจอ / ล็อกแนวนอน</button><small>ถ้าหมุนไม่ได้ ให้ปลดล็อกการหมุนหน้าจอของเครื่องก่อน</small></div>;
  if(!ack)return <div className="ar-screen ar-safety" ref={wrap} role="dialog" aria-modal="true" aria-label="ความปลอดภัยก่อนเล่น"><div className="ar-safety-card"><ShieldAlert size={34}/><h2>AR DUEL · อ่านก่อนเล่น</h2><ul><li>เล่นเฉพาะกับ<b>ผู้เล่นที่อยู่ในห้องและยินยอม</b>เท่านั้น ห้ามเล็งหรือถ่ายคนที่ไม่ได้เล่น</li><li>ปืนและการยิงเป็นกราฟิกบนหน้าจอเท่านั้น · ภาพกล้องประมวลผลในเครื่อง <b>ไม่ถูกอัปโหลด</b></li><li>มองทางจริงเสมอ ห้ามเล่นขณะเดินข้ามถนน ขับรถ หรือในที่คับคั่ง/ที่ห้ามถ่ายภาพ</li><li>ในที่สาธารณะ ให้แจ้งคนรอบข้างหรือเจ้าของสถานที่ว่ากำลังเล่นเกมผ่านกล้อง</li></ul><button className="primary" onClick={()=>{unlockAudio();enterLandscape();rememberAck();setAck(true);}}><Camera size={18}/> เข้าใจแล้ว · เปิดกล้อง</button><button className="secondary" onClick={onLeave}>ออกจากห้อง</button></div>{rotateGate}</div>;
 
  const hp=mine.hp,armor=mine.armor??0,reserve=mine.reserve??0,reloading=!!mine.reloadUntil,noAmmo=mine.ammo===0&&reserve===0;
@@ -140,7 +140,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
 
   <div className="ar-row1">
    <div className="ar-chips-l"><span className="ar-chip"><Scan size={14}/> AR</span><span className="ar-chip"><MapPin size={14}/> {r.code?`ROOM ${r.code}`:'DUEL'}</span></div>
-   <em className="ar-logo">FaceShooter</em>
+   <em className="ar-logo">CamStrike</em>
    <div className="ar-chips-r"><span className={'ar-chip ping'+(connected?'':' bad')}><span className="ar-bars" data-n={bars} aria-hidden="true"><i/><i/><i/><i/></span>{connected?<>Ping {ms!=null?Math.round(ms):'--'} ms <u/> FPS {fps||'--'}</>:'RECONNECTING'}</span><MusicButton/><button className="ar-gear" aria-label="ตั้งค่า" onClick={onSettings} disabled={!onSettings}><Settings2 size={18}/></button><button className="ar-gear" aria-label="ออกจากแมตช์" onClick={()=>{if(confirm('ออกจากการแข่งขัน? รอบนี้จะถูกยกเลิก'))onLeave();}}><LogOut size={16}/></button></div>
   </div>
   <div className="ar-radar-wrap"><RadarView heading={heading} near={near} locked={aim.locked}/><small>{near!=null?`≈ ${near} m`:'—'}{heading==null?'':` · ${Math.round(heading)}°`}</small></div>

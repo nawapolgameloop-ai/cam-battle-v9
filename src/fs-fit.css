@@ -1,4 +1,4 @@
-/* FaceShooter V33 — landscape fit pass. Imported LAST. Fixes content running under notches / rounded corners / the home bar,
+/* CamStrike V33 — landscape fit pass. Imported LAST. Fixes content running under notches / rounded corners / the home bar,
    panels clipped by the fixed-height shell, wide text pushing layouts past the edge, and modals taller than the screen.
    Geometry-only: it never scales the camera or game coordinates. */
 :root{--fit-t:env(safe-area-inset-top,0px);--fit-r:env(safe-area-inset-right,0px);--fit-b:env(safe-area-inset-bottom,0px);--fit-l:env(safe-area-inset-left,0px)}

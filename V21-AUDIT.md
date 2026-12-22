@@ -1,4 +1,4 @@
-# FaceShooter V21 — Icon HUD / API audit
+# CamStrike V21 — Icon HUD / API audit
 
 ## UI
 - New `VirtualControls` used in Arcade and active team-camera modes, not the old marker mode. Local video remains untouched and fills the viewport. Icons only by default; accessible names and tooltips remain.

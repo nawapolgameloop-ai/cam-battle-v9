@@ -1,15 +1,15 @@
-.x10{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);transform:translate(-50%,-50%);pointer-events:none;z-index:20;filter:drop-shadow(0 0 2px #000)}
+.x10{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);transform:translate(-50%,-50%);pointer-events:none;z-index:20;filter:drop-shadow(0 0 2px #000000)}
 .x10-dot::after{content:'';position:absolute;inset:38%;border-radius:50%;background:var(--c)}
 .x10-square{border:2px solid var(--c)}
 .x10-circle{border:2px solid var(--c);border-radius:50%}
 .x10-cross::before,.x10-cross::after{content:'';position:absolute;background:var(--c)}
 .x10-cross::before{left:0;right:0;top:calc(50% - 1px);height:2px}
 .x10-cross::after{top:0;bottom:0;left:calc(50% - 1px);width:2px}
-.x10-btn{position:absolute;left:max(8px,env(safe-area-inset-left));top:42%;z-index:30;padding:8px 14px;border-radius:8px;background:#000a;color:#fff}
-.x10-panel{position:absolute;left:70px;top:30%;z-index:30;display:flex;flex-wrap:wrap;gap:8px;width:240px;padding:10px;border-radius:10px;background:#000d;color:#fff}
-.x10-panel button{padding:6px 10px;border:1px solid #777;border-radius:6px;color:#fff;background:#222}
-.x10-panel button.on{border-color:#0f6}
-.x10-me{position:absolute;left:50%;top:27%;transform:translateX(-50%);z-index:19;pointer-events:none;white-space:nowrap;padding:3px 8px;border:2px solid;border-radius:20px;background:#0009;color:#fff;font-size:11px}
+.x10-btn{position:absolute;left:max(8px,env(safe-area-inset-left));top:42%;z-index:30;padding:8px 14px;border-radius:8px;background:#000000aa;color:#ffffff}
+.x10-panel{position:absolute;left:70px;top:30%;z-index:30;display:flex;flex-wrap:wrap;gap:8px;width:240px;padding:10px;border-radius:10px;background:#000000dd;color:#ffffff}
+.x10-panel button{padding:6px 10px;border:1px solid #777777;border-radius:6px;color:#ffffff;background:#222222}
+.x10-panel button.on{border-color:#00ff66}
+.x10-me{position:absolute;left:50%;top:27%;transform:translateX(-50%);z-index:19;pointer-events:none;white-space:nowrap;padding:3px 8px;border:2px solid;border-radius:20px;background:#00000099;color:#ffffff;font-size:11px}
 .x10-me b{display:inline-block;width:10px;height:10px;border-radius:50%}
 body.team-camera-full .fs-music{display:none!important}
 /* create-room / lobby: scrollable, away from screen edges */

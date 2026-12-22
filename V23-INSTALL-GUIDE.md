@@ -1,4 +1,4 @@
-# FaceShooter V23 — Secure Install & Permissions
+# CamStrike V23 — Secure Install & Permissions
 
 ## สิ่งที่เปลี่ยน
 - หน้า onboarding ก่อน mount App: ตรวจ HTTPS, อ่านและยินยอม, ติดตั้ง PWA สำหรับมือถือที่ตรวจพบ, เปิดจากไอคอน, ตรวจกล้องและตำแหน่งด้วยการกดแยกกัน, เข้าเกม

@@ -1,27 +1,27 @@
-# FaceShooter V25 — AR DUEL
+# CamStrike V25 — AR DUEL
 
 เพิ่มโหมดยิงผู้เล่นจริงผ่านกล้องมือถือ (ตรวจจับคนบนเครื่อง, HP ฝั่งเซิร์ฟเวอร์เป็นผู้ตัดสิน) ดู `V25-AR-GUIDE.md` ก่อนติดตั้ง
 
-# FaceShooter V24 — Terms & Privacy
+# CamStrike V24 — Terms & Privacy
 
 เพิ่มข้อกำหนด 18 ข้อ จัด 5 หมวด และยืนยันฉบับใหม่ก่อนเข้าเกม ดู `V24-TERMS-GUIDE.md` ก่อนเปิดบริการสาธารณะ
 
-# FaceShooter V23 — Secure Install & Permissions
+# CamStrike V23 — Secure Install & Permissions
 
 ดู [V23-INSTALL-GUIDE.md](V23-INSTALL-GUIDE.md) สำหรับขั้นตอนติดตั้ง PWA, การยินยอม, การขอสิทธิ์ และ HTTPS บน Render.
 
-# FaceShooter V22 — Virtual PvP Arena
+# CamStrike V22 — Virtual PvP Arena
 
 See [V22-GUIDE.md](V22-GUIDE.md) first. The new default room type is a virtual multiplayer 3D arena, not a camera combat mode. Older sections below document legacy releases.
 
-# FaceShooter V21 — Icon HUD & API Efficiency
+# CamStrike V21 — Icon HUD & API Efficiency
 
 - Open **Settings → จัดปุ่ม** to move/resize the virtual HUD icons, toggle labels and choose a handedness preset. Arcade includes separate AK/M4, reload and virtual drone-confirm controls. Team mode shows selected loadout and supports drone-confirm/camera/switch/settings/fullscreen/leave; weapon selection remains in the team lobby. Tap a virtual drone, then press the drone icon to confirm. No camera-based recognition.
 - Coalesces concurrent HTTP reads and orders cloud-setting writes; removes redundant disconnect fetch and camera-background requests. See `V21-AUDIT.md`.
 - Use the same `MONGODB_DB=cambattle` (or your existing configured name), session keys and Render settings. Deploy both frontend and backend; `/release.json` and `/api/health` should report 21.0.0.
 - Run `npm install`, `npm run build`, `npm test` before deployment. Tests are not a substitute for actual browser/device and network tests.
 
-# FaceShooter V20 — Live Camera HUD
+# CamStrike V20 — Live Camera HUD
 
 ## Scope
 - Full-viewport local camera in the existing Arcade and Team modes with a cyan visor frame, compact status panels, weapon inventory thumbnails, and safe-area controls. Cover mode crops the camera image when aspect ratios differ, never stretches it.
@@ -31,22 +31,22 @@ See [V22-GUIDE.md](V22-GUIDE.md) first. The new default room type is a virtual m
 - Existing database name and account/session identifiers are unchanged. Use your existing Render environment settings and deploy both services at the same commit.
 - Verify frontend `/release.json` and backend `/api/health` report version `20.0.0`. Test on two actual phones with distinct accounts; camera permissions and actual frame rate depend on the devices and network.
 
-# FaceShooter V19 — Account & Mobile Update
+# CamStrike V19 — Account & Mobile Update
 
 - One active login session per account, enforced on HTTP and WebSocket authentication. A new successful login revokes the previous token and disconnects its WebSocket. Both devices receive a status message (old device on its next request if offline). This is session-based, not physical hardware identification. Multiple tabs sharing one token count as one session.
 - Remember this device is opt-in. Split hosting stores the bearer token in browser storage for up to seven days; unchecked uses session storage with a 12-hour server expiry. Passwords are not stored in browser storage. Only token hashes are persisted by the server, including up to eight recently replaced sessions for notifications. Log out on shared devices. Existing pre-V19 sessions must log in again.
 - Account data continues to use the existing MongoDB `cambattle` database (do not rename it), UID, coins, diamonds, friends and inventory. Keep one Render backend instance as the current snapshot store does not support concurrent writers. Do not rotate the database URI or session protocol for branding.
 - Cloud settings are fetched when an account signs in. Previously configured devices retain their own FPS, quality, HUD layout, fit and FPS display preference. A new device restores the cloud settings if present. Edits are saved locally per account and uploaded after a short debounce in the lobby when the cloud connection is available. Manual backup and restore remain available; no automatic retry after a failed upload. Do not store GPS or camera permission in cloud settings.
-- Responsive portrait login/lobby and landscape competition, safe-area padding, compact short-screen controls, existing FaceShooter cover/branding and manifest. Actual fullscreen and rotation depend on the browser. No change to the existing virtual-target camera gameplay.
+- Responsive portrait login/lobby and landscape competition, safe-area padding, compact short-screen controls, existing CamStrike cover/branding and manifest. Actual fullscreen and rotation depend on the browser. No change to the existing virtual-target camera gameplay.
 - Deployment: extract the contents into the existing repository root, preserve `.git` and `.env`; run `npm install`, `npm run build`, `npm test`; deploy both Render services. `MONGODB_DB=cambattle` (or the database already in use). `/api/health` should return version `19.0.0`; frontend `/release.json` should report `19.0.0`.
 - Verification: automated HTTP tests use a local JSON store including restart; WebSocket replacement uses a fake WebSocket adapter. Real WebSocket wire tests skipped because ws is not installed; Vite build cannot run because vite is not installed. No live Render/MongoDB or actual mobile rendering test.
 
 ---
 
-# FaceShooter V18.1 — Brand & Login refresh
+# CamStrike V18.1 — Brand & Login refresh
 
 ## What's new
-- New Login / Registration and lobby artwork uses the supplied FaceShooter cover, compressed to WebP. The brand mark, red-black login style and versioned Home Screen icons are linked in the actual UI, not just copied into public/.
+- New Login / Registration and lobby artwork uses the supplied CamStrike cover, compressed to WebP. The brand mark, red-black login style and versioned Home Screen icons are linked in the actual UI, not just copied into public/.
 - One-time entry/shine animation, pending spinner and reduced-motion support. No new animation in live gameplay. No game-rule or transport changes from V18.
 - The visible Login build label and `/release.json` identify frontend 18.1.0; `/api/health` identifies backend 18.1.0. An old CAM//BATTLE login is not expected from the new frontend.
 - Keep the existing Render service URLs, MongoDB database and collection. The default configuration returns to `cambattle` for compatibility with V17. If your actual existing database has another name, preserve it. Branding does not require renaming or migrating a database. Existing token storage keys and game data are left unchanged.
@@ -63,7 +63,7 @@ This is a branding update, not proof of production deployment or actual device/n
 ---
 
 ## Historical V18 documentation (not current release validation)
-# FaceShooter V18 — Ping & Branding Update
+# CamStrike V18 — Ping & Branding Update
 
 ## Upgrade from V16
 - Create a private room immediately, even while GPS is acquiring a fix. Host and joining players must still grant GPS, pass the conservative 1 km radius (including uncertainty), and meet the original server ready/start requirements. A room is not permission to start a match without GPS.

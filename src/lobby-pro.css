@@ -8,7 +8,7 @@ body:not(.in-match) .landscape-content>.v14-lobby{padding:6px 10px 10px!importan
 /* ---- create / join screen ---- */
 html body .landscape-content>.v14-lobby:has(.fsh){display:block;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
 html body .v14-lobby:has(.fsh) :is(.lobby-grid,.lobby-page){display:block;overflow:visible!important;height:auto;max-height:none}
-html body .v14-lobby:has(.fsh)>.lobby-tabs{position:sticky;top:-6px;z-index:20;background:#100e16;padding:6px 0;margin:4px 0}
+html body .v14-lobby:has(.fsh)>.lobby-tabs{position:sticky;top:-6px;z-index:20;background:#111113;padding:6px 0;margin:4px 0}
 html body .team-shell.fsh{overflow:visible!important;height:auto!important;max-height:none!important;padding:10px!important;margin-top:8px}
 html body .fsh .team-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;max-height:none!important;overflow:visible!important}
 html body .fsh .team-career{grid-column:1/-1;max-height:none;overflow:visible}
@@ -20,14 +20,14 @@ html body .fsh .team-career{grid-column:1/-1;max-height:none;overflow:visible}
 
 /* ---- waiting room ---- */
 html body .landscape-content>.team-shell.fsl{display:block;flex:1;min-height:0;height:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:6px 8px;padding:0!important}
-.fsl-head,.fsl-bar{position:sticky;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#111a23}
-.fsl-head{top:0;border-bottom:1px solid #35434d}
+.fsl-head,.fsl-bar{position:sticky;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#181a1c}
+.fsl-head{top:0;border-bottom:1px solid #3d4245}
 .fsl-head>div,.fsl-info{flex:1;min-width:0;display:flex;flex-direction:column}
 .fsl-head h2{margin:0;font-size:17px}
-.fsl-head span,.fsl-info small{font-size:12px;color:#aebdc9;overflow-wrap:anywhere}
+.fsl-head span,.fsl-info small{font-size:12px;color:#b7bcc0;overflow-wrap:anywhere}
 .fsl-head i{font-style:normal}
-.fsl .fsl-ok{color:#8fe0a4}.fsl .fsl-warn{color:#ffc37a}
-.fsl-bar{bottom:0;border-top:1px solid #35434d}
+.fsl .fsl-ok{color:#8fe0a4}.fsl .fsl-warn{color:#f58491}
+.fsl-bar{bottom:0;border-top:1px solid #3d4245}
 .fsl-info b{font-size:14px}
 html body .fsl :is(.fsl-head,.fsl-bar) button{flex:none;min-height:42px;padding:8px 14px;white-space:nowrap}
 .fsl-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;padding:10px;align-items:start;min-height:calc(100% - 118px)}

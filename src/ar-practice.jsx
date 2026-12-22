@@ -130,7 +130,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
 
   <header className="ar-top">
    <div className="ar-side you"><span className="ar-avatar"><User size={22}/></span><div className="ar-who"><b>{me?.name||'You'}</b><span>HP {G.hp}/100</span><Bar value={G.hp}/></div></div>
-   <div className="ar-mid"><em className="ar-logo">FaceShooter</em><small className="pr-badge">PRACTICE MODE · โหมดกำลังซ้อม</small><strong>{clock(left)}</strong></div>
+   <div className="ar-mid"><em className="ar-logo">CamStrike</em><small className="pr-badge">PRACTICE MODE · โหมดกำลังซ้อม</small><strong>{clock(left)}</strong></div>
    <div className="ar-side foe"><div className="ar-who"><b>DRONES</b><span>DOWN {G.kills} · SCORE {G.score}</span><Bar value={G.drones.filter(d=>!d.dead).length} max={PRACTICE.maxDrones} enemy/></div><span className="ar-avatar foe"><Bot size={22}/></span></div>
   </header>
   <div className="ar-banner"><Radar size={16}/> {active?(G.drones.some(d=>!d.dead)?'เล็งวงกลางที่โดรน แล้วกด FIRE':'กำลังเรียกโดรน…'):'PRACTICE MODE · ซ้อมยิงโดรน'}{active&&!G.world&&<small> · ไม่พบเซ็นเซอร์ โดรนลอยบนจอ</small>}</div>

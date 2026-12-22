@@ -1,5 +1,5 @@
 .fs-music{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;border:1px solid #ff4d5e88;background:#1a0509d9;color:#ffd9de;font:700 11px/1 system-ui,sans-serif;letter-spacing:.04em;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.fs-music.off{border-color:#7a6a6e88;color:#b9a8ad;background:#120a0cd9}
+.fs-music.off{border-color:#7a6a6e88;color:#b5acaf;background:#120a0cd9}
 .fs-music:active{transform:scale(.94)}
 .fs-music-float{position:fixed;z-index:70;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));opacity:.9}
 body.team-camera-full .fs-music-float{display:none}

@@ -1,5 +1,5 @@
 'use strict';
-// FaceShooter admin UI. No framework, no innerHTML: every value (including player names) goes in through textContent => no XSS.
+// CamStrike admin UI. No framework, no innerHTML: every value (including player names) goes in through textContent => no XSS.
 const KEY='fs-admin-token',$app=document.getElementById('app');
 const hashToken=(location.hash.match(/^#t=([a-f0-9]{64})$/)||[])[1];if(hashToken){sessionStorage.setItem(KEY,hashToken);history.replaceState(null,'',location.pathname);}
 const S={token:sessionStorage.getItem(KEY)||'',name:'',page:'dash',cfg:null,defaults:null,meta:null,uq:'',up:0,timer:null,menu:false};
@@ -207,7 +207,7 @@ function editUser(u,reload){
 function dataView(box){
  const file=h('input',{type:'file',accept:'application/json,.json'});
  box.append(h('div',{class:'grid g2'},
-  h('div',{class:'card'},h('h3',{},'ส่งออก config'),h('p',{class:'muted',style:'margin:6px 0 12px'},'ดาวน์โหลดอาวุธ ไอเท็ม กติกา XP AR ทั้งหมดเป็นไฟล์ JSON'),h('button',{class:'btn pri',onclick:async()=>{await loadConfig();const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(S.cfg,null,2)],{type:'application/json'})),download:'faceshooter-config-'+new Date().toISOString().slice(0,10)+'.json'});document.body.append(a);a.click();a.remove();}},'ดาวน์โหลด')),
+  h('div',{class:'card'},h('h3',{},'ส่งออก config'),h('p',{class:'muted',style:'margin:6px 0 12px'},'ดาวน์โหลดอาวุธ ไอเท็ม กติกา XP AR ทั้งหมดเป็นไฟล์ JSON'),h('button',{class:'btn pri',onclick:async()=>{await loadConfig();const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(S.cfg,null,2)],{type:'application/json'})),download:'camstrike-config-'+new Date().toISOString().slice(0,10)+'.json'});document.body.append(a);a.click();a.remove();}},'ดาวน์โหลด')),
   h('div',{class:'card'},h('h3',{},'นำเข้า config'),h('p',{class:'muted',style:'margin:6px 0 12px'},'ระบบตรวจสอบทุกค่าก่อนใช้ ถ้าไม่ถูกต้องจะไม่เปลี่ยนอะไรเลย'),file,h('div',{class:'toolbar',style:'margin:12px 0 0'},h('button',{class:'btn',onclick:async()=>{const fl=file.files[0];if(!fl)return toast('เลือกไฟล์ก่อน',true);let cfg;try{cfg=JSON.parse(await fl.text());}catch{return toast('ไฟล์ไม่ใช่ JSON',true);}if(!confirmBox('นำเข้าและแทนที่ config ปัจจุบัน?'))return;const r=await run(()=>api('config-import',{config:cfg}),'นำเข้าแล้ว');if(r){applyPayload(r);render();}}},'นำเข้า'))),
   h('div',{class:'card'},h('h3',{},'คืนค่าเริ่มต้นทั้งหมด'),h('p',{class:'muted',style:'margin:6px 0 12px'},'อาวุธ ไอเท็ม กติกา ทั้งหมดกลับเป็นค่าตั้งต้นของเกม (ไม่แตะบัญชีผู้เล่น)'),h('button',{class:'btn dng',onclick:async()=>{if(!confirmBox('คืนค่าเริ่มต้นทั้งหมด? การกระทำนี้ย้อนกลับไม่ได้'))return;const r=await run(()=>api('config-reset',{section:'all'}),'คืนค่าเริ่มต้นแล้ว');if(r){applyPayload(r);render();}}},'คืนค่าเริ่มต้นทั้งหมด'))));
 }
