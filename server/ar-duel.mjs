@@ -85,8 +85,8 @@ export function arUse(r,p,b,t,{position=()=>null}={}){
 }
 // Finish reloads (draws from reserve ammo). Returns true when a whole team is eliminated.
 export function tickAr(r,t){for(const p of r.players){const a=p.ar;if(a?.reloadUntil&&t>=a.reloadUntil){a.reloadUntil=0;const take=Math.min(AR.mag-a.ammo,a.reserve);a.ammo+=take;a.reserve-=take;}}return arEliminated(r);}
-export const arEliminated=r=>[0,1].some(team=>!r.players.some(p=>p.team===team&&p.ar?.hp>0));
-export function arRoundWinner(r){const hp=[0,1].map(team=>r.players.filter(p=>p.team===team).reduce((s,p)=>s+(p.ar?.hp||0)+(p.ar?.armor||0),0));return hp[0]===hp[1]?null:hp[0]>hp[1]?0:1;}
+export const arEliminated=r=>r.ffa?r.players.filter(p=>p.ar?.hp>0).length<=1:[0,1].some(team=>!r.players.some(p=>p.team===team&&p.ar?.hp>0));
+export function arRoundWinner(r){if(r.ffa){const v=r.players.map(p=>({t:p.team,h:(p.ar?.hp||0)+(p.ar?.armor||0)})).sort((a,b)=>b.h-a.h);return v[0].h===v[1]?.h?null:v[0].t;}const hp=[0,1].map(team=>r.players.filter(p=>p.team===team).reduce((s,p)=>s+(p.ar?.hp||0)+(p.ar?.armor||0),0));return hp[0]===hp[1]?null:hp[0]>hp[1]?0:1;}
 // Distances shown to a player about their opponents (rounded to 5 m; null when GPS is stale). Only during an active match.
 export function arNear(r,me,position,t){
  if(r.rule!=='ar'||!['countdown','active'].includes(r.status))return [];

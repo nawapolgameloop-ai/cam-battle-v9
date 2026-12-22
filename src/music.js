@@ -14,7 +14,9 @@ function audio(){
  el.loop=true;el.preload='auto';el.volume=musicVolume(level);el.setAttribute('playsinline','');
  return el;
 }
-const shouldPlay=()=>wanted&&allowed&&!document.hidden;
+let inGame=false;
+export function setInGame(v){inGame=v;if(v)el?.pause();else play();}
+const shouldPlay=()=>!inGame&&wanted&&allowed&&!document.hidden;
 function play(){if(!shouldPlay())return Promise.resolve(false);try{return audio().play().then(()=>{started=true;return true;},()=>false);}catch{return Promise.resolve(false);}}
 export const musicOn=()=>wanted;
 export function subscribeMusic(f){listeners.add(f);return()=>listeners.delete(f);}

@@ -2,6 +2,8 @@ import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Settings2,LogOut,RefreshCw,Camera,ShieldAlert,Radar,User,Shield,MapPin,Scan,ArrowLeftRight,Heart,RotateCw,Maximize} from 'lucide-react';
 import {api} from './api.js';
 import {sound,unlockAudio} from './audio.js';
+import {markerAt,Crosshair,COLORS} from './fix-v10.jsx';
+import {setInGame} from './music.js';
 import {useTeamCamera} from './team-camera.jsx';
 import {createPersonDetector} from './ar-detector.js';
 import {aimAt,NO_AIM} from './ar-geometry.js';
@@ -47,6 +49,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const runDetect=useRef(false);runDetect.current=cam.ready&&fighting&&alive&&!settingsOpen&&!portrait;
 
  // Fullscreen landscape + hide app chrome while in a match.
+ useEffect(()=>{setInGame(true);return()=>setInGame(false);},[]);
  useEffect(()=>{document.body.classList.add('team-camera-full');return()=>{document.body.classList.remove('team-camera-full');leaveFullscreen();};},[]);
  useEffect(()=>{if(ack)cam.open();},[ack]);
 
@@ -88,7 +91,8 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const send=useCallback((reload=false)=>{
   const c=ctx.current;if(!c.canFire)return;if(!reload&&c.reloading)return;
   const fresh=reload?aimRef.current:(scanNow.current?.()||aimRef.current),grace=lastLock.current,a=!reload&&!fresh.locked&&grace&&performance.now()-grace.at<300?grace.a:fresh,body={op:'ar-fire',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current};
-  if(reload)body.reload=true;else{if(c.ammo>0)setKick(k=>k+1);sound(c.weapon==='m4'?'m4':'ak');if(a.locked&&c.target)Object.assign(body,{target:c.target.id,zone:a.zone,conf:a.conf});else setNote('เล็งยังไม่โดนตัวคู่ต่อสู้');}
+  const seen=reload?null:markerAt(cam.video.current,c.r.players.filter(p=>p.team!==me.team&&p.ar?.hp>0),c.r.players);
+  if(reload)body.reload=true;else{if(c.ammo>0)setKick(k=>k+1);sound(c.weapon==='m4'?'m4':'ak');if(a.locked&&seen)Object.assign(body,{target:seen.id,zone:a.zone,conf:a.conf});else setNote('ไม่พบผู้เล่น (ต้องเห็นตัวและสีประจำตัว)');}
   api('team-command',body).then(res=>{const x=res?.ar;if(!x||reload)return;
    if(x.hit){sound('hit');setMark({k:seq.current,dmg:x.damage,head:x.zone==='head',kill:x.killed});}
    else if(REASON[x.reason])setNote(REASON[x.reason]);
@@ -98,7 +102,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const useItem=useCallback((item,extra={})=>{
   const c=ctx.current;if(!c.canFire)return;unlockAudio();
   const a=(item==='grenade'&&scanNow.current?.())||aimRef.current,body={op:'ar-use',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current,item,...extra};
-  if(item==='grenade'){if(!(a.locked&&c.target)){setNote('เล็งวงกลางให้ตรงตัวคู่ต่อสู้ก่อนขว้างระเบิด');return;}Object.assign(body,{target:c.target.id,conf:a.conf});}
+  if(item==='grenade'){const seen=markerAt(cam.video.current,c.r.players.filter(p=>p.team!==me.team&&p.ar?.hp>0),c.r.players);if(!(a.locked&&seen)){setNote('เล็งวงกลางให้ตรงตัวคู่ต่อสู้ก่อนขว้างระเบิด');return;}Object.assign(body,{target:seen.id,conf:a.conf});}
   api('team-command',body).then(res=>{const x=res?.ar;if(!x)return;
    if(x.item==='grenade'){sound('m4');if(x.hit){sound('hit');setMark({k:seq.current,dmg:x.damage,grenade:true,kill:x.killed});}else if(REASON[x.reason])setNote(REASON[x.reason]);}
    else if(x.used){sound('reload');}
@@ -143,7 +147,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
   <div className="ar-mission" aria-label="ภารกิจ"><b><Radar size={14}/> Mission</b>{mis.map(m=><div key={m.id} className={m.done?'done':''}><i aria-hidden="true">{m.done?'✓':''}</i><span>{m.label}</span></div>)}</div>
   <header className="ar-top">
    <div className="ar-side you"><span className="ar-avatar"><User size={22}/></span><div className="ar-who"><b>{me.name}</b><span>HP {hp}/100</span><Bar value={hp}/></div></div>
-   <div className="ar-mid"><small>ROUND {r.round}{r.best?` / ${r.best}`:''} · {r.wins[me.team]}–{r.wins[1-me.team]}</small><strong>{clock(timer)}</strong></div>
+   <div className="ar-mid"><small>ROUND {r.round}{r.best?` / ${r.best}`:''} · {r.wins[me.team]}–{Math.max(...r.wins.filter((_,i)=>i!==me.team))}</small><strong>{clock(timer)}</strong></div>
    <div className="ar-side foe"><div className="ar-who"><b>{target?.name||'—'}</b><span>HP {target?.ar?.hp??'—'}/100</span><Bar value={target?.ar?.hp??0} enemy/>
     {live.length>1&&<div className="ar-chips">{live.map(p=><button key={p.id} className={p.id===target?.id?'on':''} onClick={()=>setSel(p.id)}>{p.name} · {p.ar.hp}</button>)}</div>}</div><span className="ar-avatar foe"><User size={22}/></span></div>
   </header>
@@ -167,6 +171,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
    <button className="ar-rbtn" aria-label="รีโหลด" disabled={!canFire||mine.ammo===mine.mag||reserve<=0||reloading} onClick={()=>{unlockAudio();send(true);}}><RefreshCw size={22}/></button>
    <button className={'ar-rbtn'+(aim.locked?' ready':'')} aria-label={`ระเบิด เหลือ ${mine.grenades??0}`} disabled={!canFire||!(mine.grenades>0)} onClick={()=>useItem('grenade')}><Grenade/><b>{mine.grenades??0}</b></button>
   </div>
+  <Crosshair mine={COLORS[r.players.findIndex(p=>p.id===me.id)]}/>
   <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><FireArt kick={kick}/></button>
   <div className="ar-status">{detText&&<span className={det==='error'?'bad':''}>{detText}</span>}{det==='error'&&<button className="ar-retry" onClick={()=>{setDet('loading');setDetTry(n=>n+1);}}>ลองใหม่</button>}</div>
 
