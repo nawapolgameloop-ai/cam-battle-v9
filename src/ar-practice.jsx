@@ -109,7 +109,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
 
  const now=Date.now(),active=G.phase==='active',over=G.phase==='over';
  const hurt=Math.max(0,Math.min(1,1-G.hp/PRACTICE.hp));
- const reloading=!!G.reloadUntil,noAmmo=G.ammo===0&&G.reserve===0;
+ const reloading=!!G.reloadUntil,noAmmo=G.ammo===0&&G.reserve===0;if(reloading&&hold.current){clearInterval(hold.current);hold.current=null;}
  const left=active?G.endAt-now:PRACTICE.roundMs;
  const el=wrap.current,under=active&&el?droneUnderCrosshair(G.drones,el.clientWidth,el.clientHeight):null;
  const acc=G.shots?Math.round(G.hits/G.shots*100):0;
@@ -149,7 +149,7 @@ export function ArPractice({me,prefs,onSettings,settingsOpen,onClose}){
   </footer>
   <div className="ar-tools"><button aria-label="ตั้งค่า" onClick={onSettings} disabled={!onSettings}><Settings2 size={18}/></button><button aria-label="ออกจากโหมดซ้อม" onClick={onClose}><LogOut size={18}/></button></div>
   <button className="ar-reload" aria-label="รีโหลด" disabled={!canFire||G.ammo===PRACTICE.mag||G.reserve<=0||reloading} onClick={()=>{unlockAudio();reloadNow();}}><RefreshCw size={22}/></button>
-  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><FireArt kick={G.shots||0}/></button>
+  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><FireArt kick={G.shots||0} reloading={reloading}/></button>
   <div className="ar-status"><span className="ok">● PRACTICE · ON-DEVICE</span></div>
 
   {!cam.ready&&<div className="ar-overlay" role="status"><span>{cam.status}</span><button className="primary" onClick={cam.open}><Camera size={17}/>{cam.enabled?'ลองเปิดใหม่':'เปิดกล้อง'}</button></div>}

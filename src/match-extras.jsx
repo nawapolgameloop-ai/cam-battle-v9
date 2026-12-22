@@ -1,9 +1,15 @@
+import {createPortal} from 'react-dom';
 import {useEffect,useRef,useState} from 'react';
 import './match-extras.css';
 
 export function Missions({list=[]}){
- return <details className="mx-missions"><summary>ภารกิจ · สำเร็จ {list.filter(m=>m.n>=m.goal).length}/{list.length}</summary>
-  {list.map(m=><div key={m.id}><span>{m.period==='day'?'วันนี้':'สัปดาห์นี้'}: {m.label}</span><b>{m.n>=m.goal?'สำเร็จ ✓':`${m.n}/${m.goal}`} · {m.coins} เหรียญ</b><progress max={m.goal} value={m.n}/></div>)}</details>;
+ const [open,setOpen]=useState(false),done=list.filter(m=>m.n>=m.goal).length;
+ useEffect(()=>{if(!open)return;const k=e=>e.key==='Escape'&&setOpen(false);addEventListener('keydown',k);return()=>removeEventListener('keydown',k);},[open]);
+ return <><button type="button" className="cs-mission-btn" aria-haspopup="dialog" onClick={()=>setOpen(true)}><span>🎯 ภารกิจ</span><b>{done}/{list.length}</b></button>
+  {open&&createPortal(<div className="cs-pop" onClick={()=>setOpen(false)}><section role="dialog" aria-modal="true" aria-label="ภารกิจ" onClick={e=>e.stopPropagation()}>
+   <header><h3>ภารกิจ · สำเร็จ {done}/{list.length}</h3><button type="button" aria-label="ปิด" onClick={()=>setOpen(false)}>✕</button></header>
+   <div className="cs-pop-list">{list.length===0&&<p>ยังไม่มีภารกิจตอนนี้</p>}{list.map(m=><article key={m.id} className={m.n>=m.goal?'done':''}><span>{m.period==='day'?'วันนี้':'สัปดาห์นี้'}: {m.label}</span><b>{m.n>=m.goal?'สำเร็จ ✓':`${m.n}/${m.goal}`} · {m.coins} เหรียญ</b><progress max={m.goal} value={m.n}/></article>)}</div>
+  </section></div>,document.body)}</>;
 }
 
 let audio;

@@ -122,7 +122,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const rotateGate=portrait&&<div className="ar-rotate" role="alertdialog" aria-modal="true" aria-label="หมุนเป็นแนวนอน"><RotateCw size={58}/><h2>หมุนมือถือเป็นแนวนอน</h2><p>CamStrike เล่นได้เฉพาะแนวนอนเท่านั้น</p><button className="primary" onClick={enterLandscape}><Maximize size={18}/> เปิดเต็มจอ / ล็อกแนวนอน</button><small>ถ้าหมุนไม่ได้ ให้ปลดล็อกการหมุนหน้าจอของเครื่องก่อน</small></div>;
  if(!ack)return <div className="ar-screen ar-safety" ref={wrap} role="dialog" aria-modal="true" aria-label="ความปลอดภัยก่อนเล่น"><div className="ar-safety-card"><ShieldAlert size={34}/><h2>AR DUEL · อ่านก่อนเล่น</h2><ul><li>เล่นเฉพาะกับ<b>ผู้เล่นที่อยู่ในห้องและยินยอม</b>เท่านั้น ห้ามเล็งหรือถ่ายคนที่ไม่ได้เล่น</li><li>ปืนและการยิงเป็นกราฟิกบนหน้าจอเท่านั้น · ภาพกล้องประมวลผลในเครื่อง <b>ไม่ถูกอัปโหลด</b></li><li>มองทางจริงเสมอ ห้ามเล่นขณะเดินข้ามถนน ขับรถ หรือในที่คับคั่ง/ที่ห้ามถ่ายภาพ</li><li>ในที่สาธารณะ ให้แจ้งคนรอบข้างหรือเจ้าของสถานที่ว่ากำลังเล่นเกมผ่านกล้อง</li></ul><button className="primary" onClick={()=>{unlockAudio();enterLandscape();rememberAck();setAck(true);}}><Camera size={18}/> เข้าใจแล้ว · เปิดกล้อง</button><button className="secondary" onClick={onLeave}>ออกจากห้อง</button></div>{rotateGate}</div>;
 
- const hp=mine.hp,armor=mine.armor??0,reserve=mine.reserve??0,reloading=!!mine.reloadUntil,noAmmo=mine.ammo===0&&reserve===0;
+ const hp=mine.hp,armor=mine.armor??0,reserve=mine.reserve??0,reloading=!!mine.reloadUntil,noAmmo=mine.ammo===0&&reserve===0;if(reloading&&hold.current){clearInterval(hold.current);hold.current=null;}
  const foeHp=target?.ar?.hp??0;
  const ms=metrics?.ping,bars=pingBars(ms),mis=missions({alive,hp,foes:enemies,round:r.round,ended:r.status==='break'});
  const skinColor=CATALOG.find(c=>c.id===loadouts?.[me.weapon]?.skin&&c.id!=='classic')?.color;
@@ -172,7 +172,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
    <button className={'ar-rbtn'+(aim.locked?' ready':'')} aria-label={`ระเบิด เหลือ ${mine.grenades??0}`} disabled={!canFire||!(mine.grenades>0)} onClick={()=>useItem('grenade')}><Grenade/><b>{mine.grenades??0}</b></button>
   </div>
   <Crosshair mine={COLORS[r.players.findIndex(p=>p.id===me.id)]}/>
-  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><FireArt kick={kick}/></button>
+  <button className="ar-fire" aria-label="ยิง" disabled={!canFire||reloading||noAmmo} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e=>e.preventDefault()}><FireArt kick={kick} reloading={reloading}/></button>
   <div className="ar-status">{detText&&<span className={det==='error'?'bad':''}>{detText}</span>}{det==='error'&&<button className="ar-retry" onClick={()=>{setDet('loading');setDetTry(n=>n+1);}}>ลองใหม่</button>}</div>
 
   {!cam.ready&&<div className="ar-overlay" role="status"><span>{cam.status}</span><button className="primary" onClick={cam.open}><Camera size={17}/>{cam.enabled?'ลองเปิดใหม่':'เปิดกล้อง'}</button></div>}
