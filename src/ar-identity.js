@@ -21,6 +21,12 @@ export function identify(sig,enemies,profiles){
  if(!v[0]||v[0].s<MATCH_MIN||(v[1]&&v[0].s-v[1].s<MATCH_MARGIN))return null;
  return v[0].e;
 }
+// Which opponent a locked box counts as. With exactly one living opponent no scan is needed (1v1).
+// Once that opponent has been scanned, the clothing check applies again so bystanders are not counted.
+export function resolveTarget(sig,foes,profiles){
+ if(foes.length===1&&!profiles.has(foes[0].id))return foes[0];
+ return identify(sig,foes,profiles);
+}
 let canvas;
 // box is in screen px; the <video> is shown with object-fit:cover.
 export function signature(video,box,W,H){

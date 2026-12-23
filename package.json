@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "server": "node server/index.mjs",
-    "build": "vite build",
+    "build": "node scripts/fetch-vision.mjs && vite build",
     "start": "node server/index.mjs",
     "test": "node --test tests/*.test.mjs",
     "start:backend": "node server/index.mjs"

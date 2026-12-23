@@ -39,6 +39,9 @@ services:
       - path: /*
         name: Permissions-Policy
         value: camera=(self), geolocation=(self), microphone=()
+      - path: /vision/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
       - path: /sw.js
         name: Cache-Control
         value: no-cache

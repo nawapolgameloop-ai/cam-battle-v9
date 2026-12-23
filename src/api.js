@@ -34,4 +34,4 @@ export function httpApi(path,data){
  const promise=httpRequest(path,data).finally(()=>{if(readInFlight.get(scope)===promise)readInFlight.delete(scope);});
  readInFlight.set(scope,promise);return promise;
 }
-export function api(path,data){if(transport&&path==='team-command'&&['collect','pvp-input'].includes(data?.op))return transport.request(path,data);if(!transport||['login','register','logout','location','location-off','team-state','team-stats','team-command'].includes(path))return httpApi(path,data);return transport.request(path,data);}
+export function api(path,data){if(transport&&path==='team-command'&&['collect','pvp-input','ar-fire','ar-use','ar-ping'].includes(data?.op))return transport.request(path,data);if(!transport||['login','register','logout','location','location-off','team-state','team-stats','team-command'].includes(path))return httpApi(path,data);return transport.request(path,data);}

@@ -161,3 +161,5 @@ body:has(.ar-screen) .toast{z-index:1300}
 .ar-box>.ar-pl{position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-size:10px;font-weight:900;letter-spacing:.08em;color:#dde0e1;background:#131516cc;padding:1px 7px;border-radius:3px;white-space:nowrap}
 .ar-status span{font-size:12px;letter-spacing:.03em;background:#121415b8;padding:2px 8px;border-radius:4px}
 @media(prefers-reduced-motion:reduce){.ar-box{transition:none}}
+
+.ar-seen{position:absolute;left:0;top:0;border:1.5px dashed rgba(255,255,255,.6);border-radius:8px;pointer-events:none;box-sizing:border-box}
