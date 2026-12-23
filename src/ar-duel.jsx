@@ -18,7 +18,7 @@ import {CATALOG} from '../server/catalog.mjs';
 import './ar-duel.css';
 import './ar-team.css';
 // Lock only when the crosshair is really on the body: almost no aim assist, fresh boxes, confident detections.
-const AIM={assist:.012,maxAge:220},MIN_LOCK=.42,profiles=new Map();let profileMatch='';
+const AIM={assist:.025,maxAge:220},MIN_LOCK=.42,profiles=new Map();let profileMatch='';
 const clock=ms=>{const n=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`};
 const REASON={'no-lock':'เล็งยังไม่โดนตัวคู่ต่อสู้','opponent-camera-off':'กล้องของคู่ต่อสู้ยังไม่พร้อม','range':'ไกลเกินระยะ','gps':'GPS ยังไม่พร้อม','bad-target':'เป้าหมายไม่ถูกต้อง','no-ammo':'กระสุนสำรองหมด','none':'ไอเท็มหมดแล้ว','full':'HP เต็มอยู่แล้ว','busy':'รอสักครู่ก่อนใช้อีกครั้ง'};
 const MAX_ARMOR=50;
@@ -36,7 +36,7 @@ const rememberAck=()=>{try{localStorage.setItem(ACK_KEY,'1');}catch{}};
 export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLeave,prefs,loadouts}){
  const [ack,setAck]=useState(seenAck);
  const portrait=useOrientation()==='portrait',fps=useFps(ack&&!portrait);
- const camPrefs=useMemo(()=>({...prefs,fps:30,quality:prefs.quality==='high'?'balanced':prefs.quality}),[prefs]);
+ const camPrefs=useMemo(()=>({...prefs,fps:30,quality:prefs.quality==='minimum'?'minimum':'battery'}),[prefs]);
  const cam=useTeamCamera({prefs:camPrefs,allowed:ack});
  const wrap=useRef(null),seq=useRef(0),hold=useRef(null),aimRef=useRef(NO_AIM),scanNow=useRef(null),lastLock=useRef(null),aimPrev=useRef(false),[detTry,setDetTry]=useState(0);
  const [aim,setAim]=useState(NO_AIM),[det,setDet]=useState('idle'),[sel,setSel]=useState(null),[mark,setMark]=useState(null),[note,setNote]=useState(''),[flash,setFlash]=useState(false),[kick,setKick]=useState(0),[gun3d,setGun3d]=useState(false),[,setScanned]=useState(0),[scanning,setScanning]=useState(false);
@@ -46,7 +46,7 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
  const nearOf=id=>r.near?.find(n=>n.id===id)?.m;
  const target=live.find(p=>p.id===sel)||[...live].sort((a,b)=>(nearOf(a.id)??1e9)-(nearOf(b.id)??1e9))[0]||enemies[0];
  const canFire=ack&&!portrait&&cam.ready&&active&&alive&&!settingsOpen&&!document.hidden;
- const ctx=useRef({});ctx.current={r,target,me,canFire,weapon:me.weapon,reloading:!!mine.reloadUntil,ammo:mine.ammo};
+ const ctx=useRef({});ctx.current={r,target,me,det,canFire,weapon:me.weapon,reloading:!!mine.reloadUntil,ammo:mine.ammo};
  const runDetect=useRef(false);runDetect.current=cam.ready&&fighting&&alive&&!settingsOpen&&!portrait;
 
  // Fullscreen landscape + hide app chrome while in a match.
@@ -56,22 +56,23 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
 
  // On-device person detection (no frames are uploaded).
  useEffect(()=>{
-  if(!cam.ready)return;let live=true,detector,timer,lastAt=0,lastSig='',lastSet=0,avg=60,errs=0;setDet('loading');
+  if(!cam.ready)return;let live=true,detector,timer,lastAt=0,lastSig='',lastSet=0,errs=0;setDet('loading');
   const tracker=createTracker();
-  // One detection pass: detect people in the newest camera frame -> smooth/track -> work out what the crosshair is on.
-  const scan=()=>{const v=cam.video.current,el=wrap.current;if(!detector||!v||!el||document.hidden)return aimRef.current;
-   try{const t0=performance.now(),boxes=tracker.update(detector.detect(v),t0),t=performance.now();lastAt=t;avg=avg*.7+(t-t0)*.3;errs=0;
-    const a={...aimAt(boxes.filter(b=>b.score>=MIN_LOCK),v.videoWidth,v.videoHeight,el.clientWidth,el.clientHeight,AIM)};a.who=a.locked?whoIs(a.box)?.id??null:null;aimRef.current=a;if(a.locked)lastLock.current={a,at:t};
-    // re-render only when something visible changed, at most ~15 times a second (keeps weak phones smooth)
+  // One detection pass on the newest frame -> smooth/track -> work out what the crosshair is on.
+  const scan=async()=>{const v=cam.video.current,el=wrap.current;if(!detector||!v||!el||document.hidden)return;
+   try{const found=await detector.detect(v);if(!live||!runDetect.current)return;
+    const t=performance.now(),boxes=tracker.update(found,t);lastAt=t;errs=0;
+    const a={...aimAt(boxes.filter(b=>b.score>=MIN_LOCK),v.videoWidth,v.videoHeight,el.clientWidth,el.clientHeight,AIM)};a.who=a.locked?whoIs(a.box)?.id??null:null;a.at=t;aimRef.current=a;if(a.locked)lastLock.current={a,at:t};
     const sig=a.boxes.map(b=>`${Math.round(b.x/8)},${Math.round(b.y/8)},${Math.round(b.w/8)},${Math.round(b.h/8)}`).join('|')+(a.locked?`L${a.zone}${a.who}`:'');
-    if(sig!==lastSig&&(t-lastSet>66||!!a.locked!==aimPrev.current)){lastSig=sig;lastSet=t;aimPrev.current=!!a.locked;setAim(a);}
-    return a;}catch{if(++errs>=8&&live)setDet('error');return aimRef.current;}};
-  scanNow.current=()=>{if(!runDetect.current)return aimRef.current;return performance.now()-lastAt>120?scan():aimRef.current;};
-  // Detection runs on the main thread, so pace it by how long one pass takes (never more than ~40% of the time): the UI stays smooth.
-  const loop=()=>{if(!live)return;
-   if(runDetect.current)scan();else if(lastSig){lastSig='';tracker.reset();aimRef.current=NO_AIM;lastLock.current=null;aimPrev.current=false;setAim(NO_AIM);}
-   timer=setTimeout(loop,Math.max(60,avg*1.5));};
-  createPersonDetector().then(d=>{if(!live){d.close();return;}detector=d;setDet('ready');}).catch(()=>{if(live)setDet('error');});
+    if(sig!==lastSig&&(t-lastSet>90||!!a.locked!==aimPrev.current)){lastSig=sig;lastSet=t;aimPrev.current=!!a.locked;setAim(a);}
+   }catch{if(++errs>=8&&live)setDet('error');}};
+  // Never returns a result older than 450 ms, so a stalled detector cannot score a hit.
+  scanNow.current=()=>runDetect.current&&performance.now()-lastAt<450?aimRef.current:NO_AIM;
+  // At most ~12 passes a second, and always a pause between passes to keep the phone cool.
+  const loop=async()=>{if(!live)return;const t0=performance.now();
+   if(runDetect.current)await scan();else if(lastSig){lastSig='';tracker.reset();aimRef.current=NO_AIM;lastLock.current=null;aimPrev.current=false;setAim(NO_AIM);}
+   if(live)timer=setTimeout(loop,Math.max(35,85-(performance.now()-t0),detector?.delegate==='worker'?0:(performance.now()-t0)*1.5));};
+  createPersonDetector().then(d=>{if(!live){d.close();return;}detector=d;setDet('ready');}).catch(()=>{if(!live)return;if(detTry<2)setDetTry(n=>n+1);else setDet('error');});
   loop();
   return()=>{live=false;clearTimeout(timer);scanNow.current=null;detector?.close();aimRef.current=NO_AIM;lastLock.current=null;setAim(NO_AIM);};
  },[cam.ready,detTry]);
@@ -95,17 +96,18 @@ export function ArDuel({r,me,now,connected,metrics,settingsOpen,onSettings,onLea
   return identify(signature(cam.video.current,box,el.clientWidth,el.clientHeight),foes,profiles);}
  // Take several samples of the person under the crosshair and remember them as the selected opponent.
  async function scanTarget(){const id=target?.id;if(!id||scanning)return;setScanning(true);const got=[];
-  for(let i=0;i<SAMPLES*3&&got.length<SAMPLES;i++){const a=scanNow.current?.(),el=wrap.current;
-   if(a?.locked&&el){const s=signature(cam.video.current,a.box,el.clientWidth,el.clientHeight);if(s)got.push(s);}
-   await new Promise(res=>setTimeout(res,180));}
+  const end=performance.now()+1500;let seenAt=0;
+  while(got.length<SAMPLES&&performance.now()<end){const a=scanNow.current?.(),el=wrap.current;
+   if(a?.locked&&el&&a.at!==seenAt){seenAt=a.at;const s=signature(cam.video.current,a.box,el.clientWidth,el.clientHeight);if(s)got.push(s);}
+   await new Promise(res=>setTimeout(res,30));}
   if(got.length>=SAMPLES){profiles.set(id,got);setScanned(n=>n+1);setNote('สแกนสำเร็จ พร้อมยิง');}else setNote('สแกนไม่สำเร็จ เล็งให้เห็นลำตัวแล้วลองใหม่');
   setScanning(false);}
 
  const send=useCallback((reload=false)=>{
   const c=ctx.current;if(!c.canFire)return;if(!reload&&c.reloading)return;
-  const fresh=reload?aimRef.current:(scanNow.current?.()||aimRef.current),grace=lastLock.current,a=!reload&&!fresh.locked&&grace&&performance.now()-grace.at<150?grace.a:fresh,body={op:'ar-fire',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current};
+  const fresh=reload?aimRef.current:(scanNow.current?.()||aimRef.current),grace=lastLock.current,a=!reload&&!fresh.locked&&grace&&performance.now()-grace.at<250?grace.a:fresh,body={op:'ar-fire',round:c.r.round,matchKey:c.r.matchKey,seq:++seq.current};
   const seen=!reload&&a.locked?whoIs(a.box):null;
-  if(reload)body.reload=true;else{if(c.ammo>0)setKick(k=>k+1);sound(c.weapon==='m4'?'m4':'ak');if(a.locked&&seen)Object.assign(body,{target:seen.id,zone:a.zone,conf:a.conf});else setNote(!a.locked?'ยิงพลาด':profiles.size?'ไม่ใช่คู่ต่อสู้ ไม่นับ':'สแกนคู่ต่อสู้ก่อนยิง');}
+  if(reload)body.reload=true;else{if(c.ammo>0)setKick(k=>k+1);sound(c.weapon==='m4'?'m4':'ak');if(a.locked&&seen)Object.assign(body,{target:seen.id,zone:a.zone,conf:a.conf});else setNote(c.det!=='ready'?'ตัวตรวจจับคนยังไม่พร้อม ยิงยังไม่เข้า':!a.locked?'ยิงพลาด':profiles.size?'ไม่ใช่คู่ต่อสู้ ไม่นับ':'สแกนคู่ต่อสู้ก่อนยิง');}
   api('team-command',body).then(res=>{const x=res?.ar;if(!x||reload)return;
    if(x.hit){sound('hit');setMark({k:seq.current,dmg:x.damage,head:x.zone==='head',kill:x.killed});}
    else if(REASON[x.reason])setNote(REASON[x.reason]);

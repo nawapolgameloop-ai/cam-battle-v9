@@ -1,6 +1,6 @@
 // Tells the real opponent apart from bystanders with no printed marker: the shooter scans the opponent once,
 // and a shot only counts when the clothing colours in the locked box match that scan. Stays on the phone.
-export const MATCH_MIN=.56,MATCH_MARGIN=.05,SAMPLES=6;
+export const MATCH_MIN=.5,MATCH_MARGIN=.05,SAMPLES=3;
 const BINS=28; // 12 hues x 2 saturation levels + 4 greys
 export function histogram(data){
  const h=new Array(BINS).fill(0);let n=0;

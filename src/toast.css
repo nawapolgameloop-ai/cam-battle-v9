@@ -1,0 +1,5 @@
+.cs-toast{position:fixed;z-index:10000;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:min(92vw,380px);padding:14px 16px;border-radius:14px;background:#14161cf2;color:#fff;border:1px solid #2fdc7a;box-shadow:0 12px 34px #0008;animation:cs-in .25s ease-out}
+.cs-toast i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#2fdc7a;color:#08130c;font:900 18px/1 sans-serif}
+.cs-toast.error{border-color:#ff4056}.cs-toast.error i{background:#ff4056;color:#fff}
+.cs-toast b,.cs-toast span{display:block}.cs-toast span{font-size:13px;opacity:.8}
+@keyframes cs-in{from{opacity:0;transform:translate(-50%,-14px)}}
